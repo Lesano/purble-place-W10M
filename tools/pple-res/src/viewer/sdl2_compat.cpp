@@ -52,6 +52,7 @@
 #undef SDL_PushEvent
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <vector>
 
@@ -96,8 +97,11 @@ bool SetRenderVSync(SDL_Renderer* renderer, int vsync) {
 
 static SDL_Rect to_int_rect(const SDL_FRect* r) {
     if (r == nullptr) return SDL_Rect{0, 0, 0, 0};
-    return SDL_Rect{static_cast<int>(r->x + 0.5f), static_cast<int>(r->y + 0.5f),
-                    static_cast<int>(r->w + 0.5f), static_cast<int>(r->h + 0.5f)};
+    // SDL2's copy functions accept integer source rectangles. Round each component
+    // symmetrically: adding 0.5 then truncating is wrong for negative coordinates
+    // (C++ truncates toward zero), which can shift atlas crops on animated sprites.
+    return SDL_Rect{static_cast<int>(std::lround(r->x)), static_cast<int>(std::lround(r->y)),
+                    static_cast<int>(std::lround(r->w)), static_cast<int>(std::lround(r->h))};
 }
 
 bool RenderTexture(SDL_Renderer* renderer, SDL_Texture* texture,
