@@ -40,7 +40,7 @@ foreach ($dll in @(
   Copy-Item $src $Stage
 }
 
-$font = "$PSScriptRoot\..\web\fonts\NotoSans-Regular.ttf"
+$font = "$PSScriptRoot\..\..\..\fonts\NotoSans-Regular.ttf"
 if (-not (Test-Path $font)) { throw "Missing font: $font" }
 Copy-Item $font (Join-Path $Stage 'fonts\NotoSans-Regular.ttf')
 
