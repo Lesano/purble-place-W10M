@@ -54,6 +54,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdint>
+#include <limits>
 #include <vector>
 
 #include <SDL2/SDL.h>
@@ -97,11 +99,18 @@ bool SetRenderVSync(SDL_Renderer* renderer, int vsync) {
 
 static SDL_Rect to_int_rect(const SDL_FRect* r) {
     if (r == nullptr) return SDL_Rect{0, 0, 0, 0};
-    // SDL2's copy functions accept integer source rectangles. Round each component
-    // symmetrically: adding 0.5 then truncating is wrong for negative coordinates
-    // (C++ truncates toward zero), which can shift atlas crops on animated sprites.
-    return SDL_Rect{static_cast<int>(std::lround(r->x)), static_cast<int>(std::lround(r->y)),
-                    static_cast<int>(std::lround(r->w)), static_cast<int>(std::lround(r->h))};
+
+    const int left   = static_cast<int>(std::lround(r->x));
+    const int top    = static_cast<int>(std::lround(r->y));
+    const int right  = static_cast<int>(std::lround(r->x + r->w));
+    const int bottom = static_cast<int>(std::lround(r->y + r->h));
+
+    return SDL_Rect{
+        left,
+        top,
+        std::max(0, right - left),
+        std::max(0, bottom - top)
+    };
 }
 
 bool RenderTexture(SDL_Renderer* renderer, SDL_Texture* texture,
@@ -246,74 +255,175 @@ SDL_Surface* TTF_RenderText_Blended_Wrapped(TTF_Font* font, const char* text,
     return ::TTF_RenderUTF8_Blended_Wrapped(font, text == nullptr ? "" : text, fg, wrap);
 }
 
+// SDL2 has one physical output device. Each SDL3-style AudioStream is only a
+// logical channel whose samples are mixed by this callback.
+struct AudioStream {
+    SDL_AudioSpec src{};
+    float gain = 1.0f;
+    std::vector<Sint16> samples; // interleaved AUDIO_S16SYS stereo at mixer rate
+    std::size_t read_sample = 0;
+    bool active = false;
+};
+
+namespace {
+struct AudioMixer {
+    SDL_AudioDeviceID device = 0;
+    SDL_AudioSpec spec{};
+    std::vector<AudioStream*> streams;
+};
+
+AudioMixer g_audio_mixer;
+
+void SDLCALL mix_audio(void* userdata, Uint8* output, int length) {
+    auto* mixer = static_cast<AudioMixer*>(userdata);
+    if (output == nullptr || length <= 0) return;
+    std::memset(output, 0, static_cast<std::size_t>(length));
+    if (mixer == nullptr) return;
+
+    auto* mixed = reinterpret_cast<Sint16*>(output);
+    const std::size_t output_samples = static_cast<std::size_t>(length) / sizeof(Sint16);
+    for (AudioStream* stream : mixer->streams) {
+        if (stream == nullptr || !stream->active || stream->read_sample >= stream->samples.size())
+            continue;
+        const std::size_t available = stream->samples.size() - stream->read_sample;
+        const std::size_t count = std::min(available, output_samples);
+        for (std::size_t i = 0; i < count; ++i) {
+            const int sample = static_cast<int>(mixed[i]) + static_cast<int>(
+                std::lrint(static_cast<double>(stream->samples[stream->read_sample + i]) * stream->gain));
+            mixed[i] = static_cast<Sint16>(std::clamp(sample, -32768, 32767));
+        }
+        stream->read_sample += count;
+        if (stream->read_sample >= stream->samples.size()) {
+            stream->samples.clear();
+            stream->read_sample = 0;
+        }
+    }
+}
+
+bool ensure_audio_device() {
+    if (g_audio_mixer.device != 0) return true;
+    SDL_AudioSpec want{};
+    want.freq = 44100;
+    want.format = AUDIO_S16SYS;
+    want.channels = 2;
+    want.samples = 1024;
+    want.callback = mix_audio;
+    want.userdata = &g_audio_mixer;
+
+    SDL_AudioSpec have{};
+    const SDL_AudioDeviceID device = ::SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+    if (device == 0) return false;
+    // The callback mixer deliberately uses a fixed format. If the device cannot
+    // provide it, fail cleanly rather than interpreting samples incorrectly.
+    if (have.format != AUDIO_S16SYS || have.channels != 2 || have.freq != 44100) {
+        ::SDL_CloseAudioDevice(device);
+        return false;
+    }
+    g_audio_mixer.device = device;
+    g_audio_mixer.spec = have;
+    return true;
+}
+} // namespace
+
 AudioStream* OpenAudioDeviceStream(int device_index, const SDL_AudioSpec* spec,
                                    void* callback, void* userdata) {
     (void)device_index;
     (void)callback;
     (void)userdata;
-    if (spec == nullptr) return nullptr;
-    SDL_AudioSpec want = *spec;
-    want.callback = nullptr;
-    want.userdata = nullptr;
-    SDL_AudioSpec have{};
-    const SDL_AudioDeviceID dev =
-        ::SDL_OpenAudioDevice(nullptr, 0, &want, &have, SDL_AUDIO_ALLOW_ANY_CHANGE);
-    if (dev == 0) return nullptr;
+    if (spec == nullptr || spec->freq <= 0 || spec->channels == 0) return nullptr;
+    if (!ensure_audio_device()) return nullptr;
+
     auto* stream = new AudioStream();
-    stream->device = dev;
     stream->src = *spec;
-    stream->dst = have;
+    ::SDL_LockAudioDevice(g_audio_mixer.device);
+    g_audio_mixer.streams.push_back(stream);
+    ::SDL_UnlockAudioDevice(g_audio_mixer.device);
     return stream;
 }
 
 bool SetAudioStreamGain(AudioStream* stream, float gain) {
     if (stream == nullptr) return false;
-    stream->gain = gain;
+    const float safe_gain = std::max(0.0f, gain);
+    if (g_audio_mixer.device != 0) ::SDL_LockAudioDevice(g_audio_mixer.device);
+    stream->gain = safe_gain;
+    if (g_audio_mixer.device != 0) ::SDL_UnlockAudioDevice(g_audio_mixer.device);
     return true;
 }
 
 bool PutAudioStreamData(AudioStream* stream, const void* data, int len) {
-    if (stream == nullptr || len <= 0) return false;
-    std::vector<std::uint8_t> buf(static_cast<const std::uint8_t*>(data),
-                                  static_cast<const std::uint8_t*>(data) + len);
-    if (stream->gain != 1.0f && stream->dst.format == AUDIO_S16SYS) {
-        auto* samples = reinterpret_cast<Sint16*>(buf.data());
-        const std::size_t count = buf.size() / sizeof(Sint16);
-        for (std::size_t i = 0; i < count; ++i) {
-            samples[i] = static_cast<Sint16>(std::clamp(
-                static_cast<int>(samples[i] * stream->gain), -32768, 32767));
-        }
-    }
-    SDL_AudioCVT cvt;
-    if (::SDL_BuildAudioCVT(&cvt, stream->src.format, stream->src.channels, stream->src.freq,
-                            stream->dst.format, stream->dst.channels, stream->dst.freq) < 0) {
-        return false;
-    }
-    if (cvt.needed) {
-        buf.resize(static_cast<std::size_t>(buf.size() * cvt.len_ratio) + 64);
+    if (stream == nullptr || data == nullptr || len <= 0 || g_audio_mixer.device == 0) return false;
+
+    // Convert each source stream to the one shared mixer format before queuing it.
+    SDL_AudioCVT cvt{};
+    const int conversion = ::SDL_BuildAudioCVT(&cvt, stream->src.format, stream->src.channels,
+        stream->src.freq, AUDIO_S16SYS, 2, 44100);
+    if (conversion < 0) return false;
+
+    std::vector<Uint8> converted;
+    const Uint8* pcm = static_cast<const Uint8*>(data);
+    int pcm_length = len;
+    if (conversion > 0) {
+        const std::size_t capacity = static_cast<std::size_t>(len) *
+            static_cast<std::size_t>(std::max(1, cvt.len_mult));
+        converted.resize(capacity);
+        std::memcpy(converted.data(), data, static_cast<std::size_t>(len));
+        cvt.buf = converted.data();
         cvt.len = len;
-        cvt.buf = buf.data();
         if (::SDL_ConvertAudio(&cvt) != 0) return false;
-        return ::SDL_QueueAudio(stream->device, cvt.buf, static_cast<Uint32>(cvt.len_cvt)) == 0;
+        pcm = converted.data();
+        pcm_length = cvt.len_cvt;
     }
-    return ::SDL_QueueAudio(stream->device, buf.data(), static_cast<Uint32>(buf.size())) == 0;
+    if (pcm_length <= 0 || (pcm_length % static_cast<int>(sizeof(Sint16))) != 0) return false;
+
+    const auto* samples = reinterpret_cast<const Sint16*>(pcm);
+    const std::size_t sample_count = static_cast<std::size_t>(pcm_length) / sizeof(Sint16);
+    ::SDL_LockAudioDevice(g_audio_mixer.device);
+    // Compact only on the producer thread, never in the real-time callback.
+    if (stream->read_sample != 0) {
+        stream->samples.erase(stream->samples.begin(),
+            stream->samples.begin() + static_cast<std::ptrdiff_t>(stream->read_sample));
+        stream->read_sample = 0;
+    }
+    stream->samples.insert(stream->samples.end(), samples, samples + sample_count);
+    ::SDL_UnlockAudioDevice(g_audio_mixer.device);
+    return true;
 }
 
 bool ResumeAudioStreamDevice(AudioStream* stream) {
-    if (stream == nullptr) return false;
-    ::SDL_PauseAudioDevice(stream->device, 0);
+    if (stream == nullptr || g_audio_mixer.device == 0) return false;
+    ::SDL_LockAudioDevice(g_audio_mixer.device);
+    stream->active = true;
+    ::SDL_UnlockAudioDevice(g_audio_mixer.device);
+    ::SDL_PauseAudioDevice(g_audio_mixer.device, 0);
     return true;
 }
 
 int GetAudioStreamQueued(AudioStream* stream) {
-    if (stream == nullptr) return 0;
-    return static_cast<int>(::SDL_GetQueuedAudioSize(stream->device));
+    if (stream == nullptr || g_audio_mixer.device == 0) return 0;
+    ::SDL_LockAudioDevice(g_audio_mixer.device);
+    const std::size_t remaining = stream->samples.size() - stream->read_sample;
+    ::SDL_UnlockAudioDevice(g_audio_mixer.device);
+    const std::size_t bytes = remaining * sizeof(Sint16);
+    return bytes > static_cast<std::size_t>(std::numeric_limits<int>::max())
+        ? std::numeric_limits<int>::max() : static_cast<int>(bytes);
 }
 
 void DestroyAudioStream(AudioStream* stream) {
     if (stream == nullptr) return;
-    ::SDL_CloseAudioDevice(stream->device);
+    const SDL_AudioDeviceID device = g_audio_mixer.device;
+    if (device != 0) {
+        ::SDL_LockAudioDevice(device);
+        auto& streams = g_audio_mixer.streams;
+        streams.erase(std::remove(streams.begin(), streams.end(), stream), streams.end());
+        ::SDL_UnlockAudioDevice(device);
+    }
     delete stream;
+    if (g_audio_mixer.streams.empty() && g_audio_mixer.device != 0) {
+        const SDL_AudioDeviceID old_device = g_audio_mixer.device;
+        g_audio_mixer.device = 0;
+        ::SDL_CloseAudioDevice(old_device);
+        g_audio_mixer.spec = SDL_AudioSpec{};
+    }
 }
 
 int PollEvent(SDL_Event* event) {

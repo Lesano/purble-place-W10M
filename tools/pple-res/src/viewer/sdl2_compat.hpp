@@ -14,14 +14,9 @@
 #include <cstddef>
 
 namespace pple::sdl2 {
-// SDL2 has no audio stream object: this holds a non-callback audio device plus the
-// conversion/gain state needed to emulate SDL3's SDL_AudioStream API.
-struct AudioStream {
-    SDL_AudioDeviceID device = 0;
-    SDL_AudioSpec src{};
-    SDL_AudioSpec dst{};
-    float gain = 1.0f;
-};
+// Opaque logical channel. All channels share one physical SDL2 audio device;
+// the implementation mixes their PCM data in the device callback.
+struct AudioStream;
 
 bool Init(Uint32 flags);
 bool InitSubSystem(Uint32 flags);

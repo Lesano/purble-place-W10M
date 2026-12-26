@@ -1,300 +1,336 @@
 
 <#
 .SYNOPSIS
-  Stage and package the UWP ARM32 (Windows 10 Mobile) viewer as a sideloadable .appx.
+    Stage, package and sign the Purble Place UWP ARM32 application.
+
+.DESCRIPTION
+    Creates the APPX package for Windows 10 Mobile.
+    Supports ARM32, SDL2, WAV audio resources and optional signing.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File tools\pple-res\uwp\package-uwp.ps1
+    .\package-uwp.ps1 -Version "0.1.0.0"
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File tools\pple-res\uwp\package-uwp.ps1 -Pfx .\uwp-dev.pfx -PfxPassword secret
+    .\package-uwp.ps1 -Version "0.1.0.0" -Pfx ".\uwp-dev.pfx" -PfxPassword "secret"
 #>
 
 param(
-  [string]$BuildDir    = "$PSScriptRoot\..\..\..\build\pple-uwp-arm",
-  [string]$GameDir     = "$PSScriptRoot\..\..\..\Purble Place",
-  [string]$AudioPack   = "$PSScriptRoot\..\..\..\build\audio",
-  [string]$ThirdParty  = "$PSScriptRoot\..\..\third_party",
-  [string]$OutDir      = "",
-  [string]$Publisher   = "CN=PurblePlaceUWP",
-  [string]$PackageName = "PurblePlaceReconstruction",
-  [string]$Pfx         = "",
-  [string]$PfxPassword = "",
-  [switch]$NoGameFiles
+    [string]$BuildDir = "$PSScriptRoot\..\..\..\build\pple-uwp-arm",
+    [string]$GameDir = "$PSScriptRoot\..\..\..\Purble Place",
+    [string]$AudioPack = "$PSScriptRoot\..\..\..\build\audio",
+    [string]$ThirdParty = "$PSScriptRoot\..\..\third_party",
+    [string]$OutDir = "",
+    [string]$Publisher = "CN=PurblePlaceUWP",
+    [string]$PackageName = "PurblePlaceReconstruction",
+    [string]$Version = "0.1.0.0",
+    [string]$Pfx = "",
+    [string]$PfxPassword = "",
+    [switch]$NoGameFiles
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = "Stop"
 
-# Resolve paths.
+# ------------------------------------------------------------
+# Validate version
+# ------------------------------------------------------------
+
+if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+    throw "Invalid version '$Version'. Expected Major.Minor.Build.Revision."
+}
+
+foreach ($part in $Version.Split('.')) {
+    if ([long]$part -gt 65535) {
+        throw "Version components cannot exceed 65535."
+    }
+}
+
+# ------------------------------------------------------------
+# Resolve paths
+# ------------------------------------------------------------
+
 $BuildDir = (Resolve-Path $BuildDir).Path
 $ThirdParty = (Resolve-Path $ThirdParty).Path
 
 if (-not $OutDir) {
-  $OutDir = Join-Path $BuildDir 'uwp-package'
+    $OutDir = Join-Path $BuildDir "uwp-package"
 }
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 
-$Stage = Join-Path $OutDir 'stage'
+$Stage = Join-Path $OutDir "stage"
 
 if (Test-Path $Stage) {
-  Remove-Item -Recurse -Force $Stage
+    Remove-Item -Recurse -Force $Stage
 }
 
 New-Item -ItemType Directory -Force `
-  $Stage, `
-  (Join-Path $Stage 'game'), `
-  (Join-Path $Stage 'audio'), `
-  (Join-Path $Stage 'fonts'), `
-  (Join-Path $Stage 'Assets') | Out-Null
+    $Stage, `
+    (Join-Path $Stage "game"), `
+    (Join-Path $Stage "audio"), `
+    (Join-Path $Stage "fonts"), `
+    (Join-Path $Stage "Assets") | Out-Null
 
-# ---------------------------------------------------------------------------
-# Viewer executable.
-# Ninja places the executable directly inside BuildDir.
-# ---------------------------------------------------------------------------
+Write-Host ""
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "       PURBLE PLACE UWP PACKAGER" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Version: $Version"
+Write-Host "Architecture: ARM32"
 
-$exe = Join-Path $BuildDir 'pple-view.exe'
+# ------------------------------------------------------------
+# Viewer executable
+# ------------------------------------------------------------
+
+Write-Host ""
+Write-Host "==> Copying application executable"
+
+$exe = Join-Path $BuildDir "pple-view.exe"
 
 if (-not (Test-Path $exe)) {
-  throw "Missing UWP build: $exe (run cmake --build build/pple-uwp-arm)"
+    throw "Missing UWP executable: $exe"
 }
 
 Copy-Item $exe $Stage
 
-# ---------------------------------------------------------------------------
-# SDL2 UWP ARM32 runtime DLLs.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# SDL2 UWP ARM32 runtime DLLs
+# ------------------------------------------------------------
+
+Write-Host "==> Copying SDL2 runtime libraries"
 
 foreach ($dll in @(
-  'SDL2-uwp-arm\bin\SDL2.dll',
-  'SDL2_image-uwp-arm\bin\SDL2_image.dll',
-  'SDL2_ttf-uwp-arm\bin\SDL2_ttf.dll'
+    "SDL2-uwp-arm\bin\SDL2.dll",
+    "SDL2_image-uwp-arm\bin\SDL2_image.dll",
+    "SDL2_ttf-uwp-arm\bin\SDL2_ttf.dll"
 )) {
-  $src = Join-Path $ThirdParty $dll
+    $src = Join-Path $ThirdParty $dll
 
-  if (-not (Test-Path $src)) {
-    throw "Missing SDL2 UWP runtime: $src"
-  }
+    if (-not (Test-Path $src)) {
+        throw "Missing SDL2 runtime: $src"
+    }
 
-  Copy-Item $src $Stage
+    Copy-Item $src $Stage
 }
 
-# ---------------------------------------------------------------------------
-# Font.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Font
+# ------------------------------------------------------------
 
-$font = Join-Path $PSScriptRoot '..\..\..\fonts\NotoSans-Regular.ttf'
+Write-Host "==> Copying font"
+
+$font = Join-Path $PSScriptRoot "..\..\..\fonts\NotoSans-Regular.ttf"
 
 if (-not (Test-Path $font)) {
-  throw "Missing font: $font"
+    throw "Missing font: $font"
 }
 
-Copy-Item $font (Join-Path $Stage 'fonts\NotoSans-Regular.ttf')
+Copy-Item $font (Join-Path $Stage "fonts\NotoSans-Regular.ttf")
 
-# ---------------------------------------------------------------------------
-# Audio pack.
-# UWP does not use Media Foundation for WMA decoding.
-# WAV files are generated on the desktop with pple-res audio-pack.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Audio pack
+# ------------------------------------------------------------
+
+Write-Host "==> Copying audio resources"
 
 if (-not (Test-Path $AudioPack)) {
-  throw "Missing audio pack: $AudioPack"
+    throw "Audio pack not found: $AudioPack"
 }
 
-$wavFiles = @(Get-ChildItem $AudioPack -Filter '*.wav' -File)
+$wavFiles = @(Get-ChildItem $AudioPack -Filter "*.wav" -File)
 
 if ($wavFiles.Count -eq 0) {
-  throw "No WAV files found in audio pack: $AudioPack"
+    throw "No WAV files found in: $AudioPack"
 }
 
-$wavFiles | Copy-Item -Destination (Join-Path $Stage 'audio')
+$wavFiles | Copy-Item -Destination (Join-Path $Stage "audio")
 
-$audioManifest = Join-Path $AudioPack 'manifest.txt'
+$audioManifest = Join-Path $AudioPack "manifest.txt"
 
 if (Test-Path $audioManifest) {
-  Copy-Item $audioManifest (Join-Path $Stage 'audio')
+    Copy-Item $audioManifest (Join-Path $Stage "audio")
 }
 
-Write-Host "Copied $($wavFiles.Count) WAV audio files."
+Write-Host "Copied $($wavFiles.Count) WAV files."
 
-# ---------------------------------------------------------------------------
-# Original Purble Place game resources.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Original Purble Place game resources
+# ------------------------------------------------------------
 
 if (-not $NoGameFiles) {
-  foreach ($rel in @(
-    'PurblePlace.dll',
-    'PurblePlace2.dll',
-    'CardGames.dll',
-    'en-US\PurblePlace.exe.mui',
-    'fr-FR\PurblePlace.exe.mui'
-  )) {
-    $src = Join-Path $GameDir $rel
+    Write-Host "==> Copying game resources"
 
-    if (Test-Path $src) {
-      $dst = Join-Path $Stage ('game\' + $rel)
+    foreach ($rel in @(
+        "PurblePlace.dll",
+        "PurblePlace2.dll",
+        "CardGames.dll",
+        "en-US\PurblePlace.exe.mui",
+        "fr-FR\PurblePlace.exe.mui"
+    )) {
+        $src = Join-Path $GameDir $rel
 
-      New-Item -ItemType Directory -Force `
-        (Split-Path $dst) | Out-Null
+        if (Test-Path $src) {
+            $dst = Join-Path $Stage ("game\" + $rel)
 
-      Copy-Item $src $dst
+            New-Item -ItemType Directory -Force `
+                (Split-Path $dst) | Out-Null
+
+            Copy-Item $src $dst
+        }
+        elseif ($rel -notlike "fr-FR*") {
+            throw "Missing game file: $src"
+        }
     }
-    elseif ($rel -notlike 'fr-FR*') {
-      throw "Missing game file: $src"
-    }
-  }
 }
 
-# ---------------------------------------------------------------------------
-# Generate UWP assets.
-# This works with Ninja and Visual Studio generators.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Generate UWP assets
+# ------------------------------------------------------------
+
+Write-Host "==> Generating package assets"
 
 Add-Type -AssemblyName System.Drawing
 
 function New-PurbleAsset {
-  param(
-    [Parameter(Mandatory = $true)]
-    [string]$Path,
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
 
-    [Parameter(Mandatory = $true)]
-    [int]$Width,
+        [Parameter(Mandatory = $true)]
+        [int]$Width,
 
-    [Parameter(Mandatory = $true)]
-    [int]$Height,
+        [Parameter(Mandatory = $true)]
+        [int]$Height,
 
-    [bool]$Splash = $false
-  )
-
-  $bitmap = New-Object System.Drawing.Bitmap($Width, $Height)
-  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-
-  try {
-    $graphics.SmoothingMode =
-      [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-
-    $graphics.Clear(
-      [System.Drawing.Color]::FromArgb(45, 65, 130)
+        [bool]$Splash = $false
     )
 
-    $rect = New-Object System.Drawing.Rectangle(
-      0, 0, $Width, $Height
-    )
+    $bitmap = New-Object System.Drawing.Bitmap($Width, $Height)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 
-    $gradient = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-      $rect,
-      [System.Drawing.Color]::FromArgb(91, 65, 180),
-      [System.Drawing.Color]::FromArgb(35, 155, 190),
-      35
-    )
+    try {
+        $graphics.SmoothingMode =
+            [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-    $graphics.FillRectangle($gradient, $rect)
-    $gradient.Dispose()
+        $graphics.Clear(
+            [System.Drawing.Color]::FromArgb(45, 65, 130)
+        )
 
-    # Simple placeholder mascot.
-    $size = [float]([Math]::Min($Width, $Height) * 0.62)
-    $x = [float](($Width - $size) / 2)
-    $y = [float](($Height - $size) / 2)
+        $rect = New-Object System.Drawing.Rectangle(
+            0, 0, $Width, $Height
+        )
 
-    $graphics.FillEllipse(
-      [System.Drawing.Brushes]::White,
-      $x, $y, $size, $size
-    )
+        $gradient = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+            $rect,
+            [System.Drawing.Color]::FromArgb(91, 65, 180),
+            [System.Drawing.Color]::FromArgb(35, 155, 190),
+            35
+        )
 
-    $inner = [float]($size * 0.76)
-    $innerX = [float]($x + ($size - $inner) / 2)
-    $innerY = [float]($y + ($size - $inner) / 2)
+        $graphics.FillRectangle($gradient, $rect)
+        $gradient.Dispose()
 
-    $purple = New-Object System.Drawing.SolidBrush(
-      [System.Drawing.Color]::FromArgb(220, 205, 255)
-    )
+        # Placeholder mascot
+        $size = [float]([Math]::Min($Width, $Height) * 0.62)
+        $x = [float](($Width - $size) / 2)
+        $y = [float](($Height - $size) / 2)
 
-    $graphics.FillEllipse(
-      $purple,
-      $innerX, $innerY, $inner, $inner
-    )
+        $graphics.FillEllipse(
+            [System.Drawing.Brushes]::White,
+            $x, $y, $size, $size
+        )
 
-    $purple.Dispose()
+        $inner = [float]($size * 0.76)
+        $innerX = [float]($x + ($size - $inner) / 2)
+        $innerY = [float]($y + ($size - $inner) / 2)
 
-    # Eyes.
-    $eyeSize = [float]($size * 0.09)
-    $eyeY = [float]($y + $size * 0.37)
+        $purple = New-Object System.Drawing.SolidBrush(
+            [System.Drawing.Color]::FromArgb(220, 205, 255)
+        )
 
-    $graphics.FillEllipse(
-      [System.Drawing.Brushes]::MidnightBlue,
-      [float]($x + $size * 0.34),
-      $eyeY,
-      $eyeSize,
-      $eyeSize
-    )
+        $graphics.FillEllipse(
+            $purple,
+            $innerX, $innerY, $inner, $inner
+        )
 
-    $graphics.FillEllipse(
-      [System.Drawing.Brushes]::MidnightBlue,
-      [float]($x + $size * 0.57),
-      $eyeY,
-      $eyeSize,
-      $eyeSize
-    )
+        $purple.Dispose()
 
-    # Splash screen title.
-    if ($Splash) {
-      $fontSize = [Math]::Max(16, [int]($Height * 0.09))
+        # Eyes
+        $eyeSize = [float]($size * 0.09)
+        $eyeY = [float]($y + $size * 0.37)
 
-      $titleFont = New-Object System.Drawing.Font(
-        'Segoe UI',
-        $fontSize,
-        [System.Drawing.FontStyle]::Bold
-      )
+        $graphics.FillEllipse(
+            [System.Drawing.Brushes]::MidnightBlue,
+            [float]($x + $size * 0.34),
+            $eyeY,
+            $eyeSize,
+            $eyeSize
+        )
 
-      $format = New-Object System.Drawing.StringFormat
-      $format.Alignment =
-        [System.Drawing.StringAlignment]::Center
+        $graphics.FillEllipse(
+            [System.Drawing.Brushes]::MidnightBlue,
+            [float]($x + $size * 0.57),
+            $eyeY,
+            $eyeSize,
+            $eyeSize
+        )
 
-      $titleRect = New-Object System.Drawing.RectangleF(
-        [float]($Width * 0.05),
-        [float]($Height * 0.76),
-        [float]($Width * 0.90),
-        [float]($Height * 0.18)
-      )
+        # Splash screen title
+        if ($Splash) {
+            $fontSize = [Math]::Max(16, [int]($Height * 0.09))
 
-      $graphics.DrawString(
-        'Purble Place',
-        $titleFont,
-        [System.Drawing.Brushes]::White,
-        $titleRect,
-        $format
-      )
+            $titleFont = New-Object System.Drawing.Font(
+                "Segoe UI",
+                $fontSize,
+                [System.Drawing.FontStyle]::Bold
+            )
 
-      $titleFont.Dispose()
-      $format.Dispose()
+            $format = New-Object System.Drawing.StringFormat
+            $format.Alignment = [System.Drawing.StringAlignment]::Center
+
+            $titleRect = New-Object System.Drawing.RectangleF(
+                [float]($Width * 0.05),
+                [float]($Height * 0.76),
+                [float]($Width * 0.90),
+                [float]($Height * 0.18)
+            )
+
+            $graphics.DrawString(
+                "Purble Place",
+                $titleFont,
+                [System.Drawing.Brushes]::White,
+                $titleRect,
+                $format
+            )
+
+            $titleFont.Dispose()
+            $format.Dispose()
+        }
+
+        $bitmap.Save(
+            $Path,
+            [System.Drawing.Imaging.ImageFormat]::Png
+        )
     }
-
-    $bitmap.Save(
-      $Path,
-      [System.Drawing.Imaging.ImageFormat]::Png
-    )
-  }
-  finally {
-    $graphics.Dispose()
-    $bitmap.Dispose()
-  }
+    finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
 }
 
-$assets = Join-Path $Stage 'Assets'
+$assets = Join-Path $Stage "Assets"
 
-New-PurbleAsset (Join-Path $assets 'Logo.png') 150 150
-New-PurbleAsset (Join-Path $assets 'SmallLogo.png') 50 50
-New-PurbleAsset (Join-Path $assets 'SmallLogo44x44.png') 44 44
-New-PurbleAsset (Join-Path $assets 'StoreLogo.png') 50 50
-New-PurbleAsset (Join-Path $assets 'SplashScreen.png') 620 300 $true
+New-PurbleAsset (Join-Path $assets "Logo.png") 150 150
+New-PurbleAsset (Join-Path $assets "SmallLogo.png") 50 50
+New-PurbleAsset (Join-Path $assets "SmallLogo44x44.png") 44 44
+New-PurbleAsset (Join-Path $assets "StoreLogo.png") 50 50
+New-PurbleAsset (Join-Path $assets "SplashScreen.png") 620 300 $true
 
-Write-Host 'Generated UWP package assets.'
+# ------------------------------------------------------------
+# Appx manifest
+# ------------------------------------------------------------
 
-# ---------------------------------------------------------------------------
-# Appx manifest.
-# Publisher must match the signing certificate Subject.
-# ---------------------------------------------------------------------------
+Write-Host "==> Generating AppxManifest.xml"
 
 $manifest = @"
 <?xml version="1.0" encoding="utf-8"?>
@@ -307,7 +343,7 @@ $manifest = @"
   <Identity
     Name="$PackageName"
     Publisher="$Publisher"
-    Version="1.0.0.0"
+    Version="$Version"
     ProcessorArchitecture="arm" />
 
   <mp:PhoneIdentity
@@ -349,6 +385,11 @@ $manifest = @"
         Square150x150Logo="Assets\Logo.png"
         Square44x44Logo="Assets\SmallLogo44x44.png">
 
+        <uap:InitialRotationPreference>
+          <uap:Rotation Preference="landscape"/>
+          <uap:Rotation Preference="landscapeFlipped"/>
+        </uap:InitialRotationPreference>
+
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
 
       </uap:VisualElements>
@@ -357,75 +398,117 @@ $manifest = @"
 </Package>
 "@
 
-$manifestPath = Join-Path $Stage 'AppxManifest.xml'
+$manifestPath = Join-Path $Stage "AppxManifest.xml"
 
 [System.IO.File]::WriteAllText(
-  $manifestPath,
-  $manifest,
-  (New-Object System.Text.UTF8Encoding($false))
+    $manifestPath,
+    $manifest,
+    (New-Object System.Text.UTF8Encoding($false))
 )
 
-# ---------------------------------------------------------------------------
-# Package creation.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Windows SDK tools
+# ------------------------------------------------------------
 
-$sdkBin = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.19041.0\x64'
+Write-Host "==> Checking Windows SDK tools"
 
-$makeappx = Join-Path $sdkBin 'makeappx.exe'
-$signtool = Join-Path $sdkBin 'signtool.exe'
+$sdkBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.19041.0\x64"
+
+$makeappx = Join-Path $sdkBin "makeappx.exe"
+$signtool = Join-Path $sdkBin "signtool.exe"
 
 if (-not (Test-Path $makeappx)) {
-  throw "makeappx.exe not found: $makeappx"
+    throw "makeappx.exe not found: $makeappx"
 }
 
-$appx = Join-Path $OutDir ($PackageName + '_1.0.0.0_arm.appx')
+if (-not (Test-Path $signtool)) {
+    throw "signtool.exe not found: $signtool"
+}
+
+# ------------------------------------------------------------
+# Create APPX
+# ------------------------------------------------------------
+
+$appx = Join-Path $OutDir "${PackageName}_${Version}_arm.appx"
 
 if (Test-Path $appx) {
-  Remove-Item -Force $appx
+    Remove-Item -Force $appx
 }
 
-Write-Host 'Creating APPX package...'
+Write-Host ""
+Write-Host "==> Creating APPX version $Version"
 
 & $makeappx pack /d $Stage /p $appx /o
 
 if ($LASTEXITCODE -ne 0) {
-  throw "makeappx failed ($LASTEXITCODE)"
+    throw "makeappx failed with exit code $LASTEXITCODE"
 }
 
-# ---------------------------------------------------------------------------
-# Optional signing.
-# ---------------------------------------------------------------------------
+if (-not (Test-Path $appx)) {
+    throw "APPX file was not created."
+}
+
+# ------------------------------------------------------------
+# Sign APPX
+# ------------------------------------------------------------
 
 if ($Pfx) {
-  if (-not (Test-Path $Pfx)) {
-    throw "Missing signing certificate: $Pfx"
-  }
+    Write-Host ""
+    Write-Host "==> Signing APPX"
 
-  if (-not (Test-Path $signtool)) {
-    throw "signtool.exe not found: $signtool"
-  }
+    if (-not (Test-Path $Pfx)) {
+        throw "Signing certificate not found: $Pfx"
+    }
 
-  & $signtool sign /fd SHA256 /a /f $Pfx /p $PfxPassword $appx
+    & $signtool sign /fd SHA256 /a /f $Pfx /p $PfxPassword $appx
 
-  if ($LASTEXITCODE -ne 0) {
-    throw "signtool failed ($LASTEXITCODE)"
-  }
+    $signExitCode = $LASTEXITCODE
 
-  Write-Host "Signed package: $appx"
+    if ($signExitCode -ne 0) {
+        throw "signtool signing failed: $signExitCode"
+    }
+
+    Write-Host "APPX signed successfully." -ForegroundColor Green
+
+    # Verify signature
+    Write-Host ""
+    Write-Host "==> Verifying signature"
+
+    & $signtool verify /pa /v $appx
+
+    $verifyExitCode = $LASTEXITCODE
+
+    if ($verifyExitCode -ne 0) {
+        Write-Warning "Signature verification returned exit code $verifyExitCode."
+        Write-Warning "Check that the development certificate is trusted on this PC."
+        Write-Warning "The package was signed, but Windows could not validate its trust chain."
+    }
+    else {
+        Write-Host "Signature verified successfully." -ForegroundColor Green
+    }
 }
 else {
-  Write-Host "Unsigned package (use -Pfx for sideloading): $appx"
+    Write-Warning "APPX is unsigned. Use -Pfx to sign it for sideloading."
 }
 
-# ---------------------------------------------------------------------------
-# Summary.
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------
+# Summary
+# ------------------------------------------------------------
 
 $stagedFiles = @(Get-ChildItem $Stage -Recurse -File)
 $totalBytes = ($stagedFiles | Measure-Object Length -Sum).Sum
 
-Write-Host ''
-Write-Host 'Packaging completed.'
+Write-Host ""
+Write-Host "========================================" -ForegroundColor Green
+Write-Host "       PACKAGING COMPLETED" -ForegroundColor Green
+Write-Host "========================================" -ForegroundColor Green
+Write-Host ""
+Write-Host "Version: $Version"
+Write-Host "Architecture: ARM32"
 Write-Host "APPX: $appx"
 Write-Host ("Staged {0} files, {1:N1} MB" -f `
-  $stagedFiles.Count, ($totalBytes / 1MB))
+    $stagedFiles.Count, ($totalBytes / 1MB))
+
+# Prevent a non-fatal signature verification warning
+# from being interpreted as a packaging failure.
+$global:LASTEXITCODE = 0

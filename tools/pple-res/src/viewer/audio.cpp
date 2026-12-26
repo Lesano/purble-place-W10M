@@ -252,23 +252,38 @@ void preload_sfx(const char* label, const char* const* events, std::size_t count
 // 0x45 BAP_FEATURE_INTRO (OnEnterCurtainIntroGameState 0x100053408), 0x51 BAP_FEATURE_WIN
 // (OnEnterWonGameState 0x1000537E1), 0x58/0x59 the curtain close and win-open, and each feature
 // sprite's own <SoundID> (FaceFeatureSprite::Show 0x10006BA12).
+
 std::string audio_event_at(const Bundle& bundle, int proto) {
     if (proto < 0) return {};
+
     const auto* slot = bundle.find("AUDIO\\AUDIO.XML");
     if (slot == nullptr) return {};
+
     pple::XmlNode root;
     std::string error;
-    if (!pple::xml_parse(bundle.read(*slot), root, error)) return {};
-    int index = 0;
+
+    if (!pple::xml_parse(bundle.read(*slot), root, error))
+        return {};
+
     for (const pple::XmlNode& group : root.children) {
-        if (group.name != "Sounds" && group.name != "Music") continue;
+        if (group.name != "Sounds")
+            continue;
+
+        int index = 0;
+
         for (const pple::XmlNode& candidate : group.children) {
-            if (index == proto) return candidate.name;
+            if (index == proto)
+                return candidate.name;
+
             ++index;
         }
+
+        break;
     }
+
     return {};
 }
+
 
 void play_shop_sfx(const std::string& event) {
     if (!g_sfx_enabled || event.empty()) return;
