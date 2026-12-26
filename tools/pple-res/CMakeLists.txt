@@ -168,8 +168,13 @@ if(PPLE_BUILD_VIEW AND "${CMAKE_SYSTEM_NAME}" STREQUAL "WindowsStore")
       "${_pple_uwp_entry}/uwp_args.cpp"
       "${_pple_uwp_entry}/uwp_winrt_main.cpp"
       "${_pple_uwp_entry}/SDL2-WinRTResources.rc")
-    target_compile_definitions(pple-view PRIVATE PPLE_USE_SDL2=1)
-    target_include_directories(pple-view PRIVATE "${PPLE_SDL2_ROOT}/include"
+    target_compile_definitions(pple-view PRIVATE
+      PPLE_USE_SDL2=1
+      __WINRT__=1
+    )
+    target_include_directories(pple-view PRIVATE 
+						 "${CMAKE_CURRENT_SOURCE_DIR}/include"
+						 "${PPLE_SDL2_ROOT}/include"
                                                  "${PPLE_SDL2_ROOT}/include/SDL2"
                                                  "${_pple_uwp_entry}")
     target_link_directories(pple-view PRIVATE "${PPLE_SDL2_ROOT}/lib")
@@ -189,7 +194,14 @@ if(PPLE_BUILD_VIEW AND "${CMAKE_SYSTEM_NAME}" STREQUAL "WindowsStore")
     target_include_directories(pple-view PRIVATE "${PPLE_SDL2_TTF_ROOT}/include"
                                                  "${PPLE_SDL2_TTF_ROOT}/include/SDL2")
     target_link_directories(pple-view PRIVATE "${PPLE_SDL2_TTF_ROOT}/lib")
-    target_link_libraries(pple-view PRIVATE SDL2_ttf)
+    target_link_libraries(pple-view PRIVATE
+      pple_core
+      ${PPLE_AUDIO_TARGET}
+      SDL2
+      SDL2_image
+      SDL2_ttf
+      WindowsApp
+    )
     target_compile_definitions(pple-view PRIVATE PPLE_HAVE_SDL_TTF=1)
     message(STATUS "pple-view: enabled (Windows 10 Mobile UWP ARM32)")
   else()
