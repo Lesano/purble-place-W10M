@@ -38,7 +38,7 @@ std::string play_pcm(const pple::PcmAudio& audio, float volume, std::string& err
     }
     SDL_AudioSpec spec{};
     spec.format = SDL_AUDIO_S16;
-    spec.channels = static_cast<int>(audio.channels);
+    spec.channels = static_cast<Uint8>(audio.channels);
     spec.freq = static_cast<int>(audio.sample_rate);
     SDL_AudioStream* stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
     if (stream == nullptr) {
@@ -109,24 +109,33 @@ void set_sfx_audio_dir(const std::string& dir) {
 }
 
 // The PCM for one event.  The shipped effects are WMA, and Media Foundation is the only decoder
-// this project can rely on, so the desktop build decodes the resource and the browser build
-// reads the same event out of the WAV pack instead (see web/README.md).  Both return false with
-// a reason, and a missing sound is not fatal: the game plays on in silence.
+// this project can rely on, so the Windows desktop build decodes the resource and the browser /
+// Windows 10 Mobile / no-MF builds read the same event out of the WAV pack instead (see
+// web/README.md).  Generate the pack on desktop with `pple-res audio-pack`.  Both paths return
+// false with a reason, and a missing sound is not fatal: the game plays on in silence.
 bool load_audio_pcm(const Bundle& bundle, const Bundle::Slot& slot, const std::string& event,
                     pple::PcmAudio& out, std::string& error) {
+    // Prefer an explicit WAV pack when provided (works on every platform, including UWP/W10M).
+    // On Emscripten the pack is the only decoder.
 #ifdef __EMSCRIPTEN__
-    const std::string dir = g_sfx_audio_dir.empty() ? std::string("/audio") : g_sfx_audio_dir;
-    const std::string path = dir + "/" + event + ".wav";
-    const std::vector<std::uint8_t> bytes = slurp_file(path);
-    if (bytes.empty()) {
+    const bool prefer_pack = true;
+#else
+    const bool prefer_pack = !g_sfx_audio_dir.empty();
+#endif
+    if (prefer_pack) {
+        const std::string dir = g_sfx_audio_dir.empty() ? std::string("/audio") : g_sfx_audio_dir;
+        const std::string path = dir + "/" + event + ".wav";
+        const std::vector<std::uint8_t> bytes = slurp_file(path);
+        if (!bytes.empty()) return pple::wav_read(bytes, out, error);
+#ifdef __EMSCRIPTEN__
         error = "no sound pack entry at " + path;
         return false;
-    }
-    return pple::wav_read(bytes, out, error);
 #else
+        // Fall through to WMA decode when a pack dir was set but this event is missing.
+#endif
+    }
     (void)event;
     return pple::wma_decode(bundle.read(slot), out, error);
-#endif
 }
 
 PairSfx& pair_sfx(const std::string& event) {
@@ -149,7 +158,7 @@ PairSfx& pair_sfx(const std::string& event) {
     if (!load_audio_pcm(bundle, *res, event, slot.audio, error)) return slot;
     SDL_AudioSpec spec{};
     spec.format = SDL_AUDIO_S16;
-    spec.channels = static_cast<int>(slot.audio.channels);
+    spec.channels = static_cast<Uint8>(slot.audio.channels);
     spec.freq = static_cast<int>(slot.audio.sample_rate);
     slot.stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
     if (slot.stream == nullptr) return slot;

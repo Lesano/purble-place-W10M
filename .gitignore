@@ -1,6 +1,9 @@
 # Build output. The binaries land in build/pple-res/ next to copies of the SDL runtimes.
 build/
 
+# Local game copy (user-provided). Do not commit game binaries/assets.
+Purble Place/
+
 # Vendored SDL development trees (SDL3, SDL3_image, SDL3_ttf), fetched from the libsdl-org
 # release archives for the viewer only. See tools/pple-res/README.md.
 tools/third_party/

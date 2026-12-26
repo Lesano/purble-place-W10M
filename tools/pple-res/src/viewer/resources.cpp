@@ -1,4 +1,6 @@
-#include "resources.hpp"
+﻿#include "resources.hpp"
+
+#include <cctype>
 
 namespace pple::viewer {
 // --mui installs a localiser, so "|id|context|English" labels render from the .mui instead of
@@ -41,7 +43,7 @@ std::string mui_resolve(int id, const std::string& fallback, void*) {
             return "other";
         }
     }
-    Kind classify(std::span<const std::uint8_t> d) {
+    Kind classify(pple::span<const std::uint8_t> d) {
         if (d.size() >= 8 && d[0] == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G') return Kind::Png;
         if (pple::CabArchive::looks_like_cab(d)) return Kind::Cab;
         if (d.size() >= 3 && d[0] == 0xFF && d[1] == 0xD8 && d[2] == 0xFF) return Kind::Jpeg;
@@ -67,7 +69,7 @@ std::string mui_resolve(int id, const std::string& fallback, void*) {
         SDL_DestroySurface(converted);
         return true;
     }
-    Decoded decode_payload(std::span<const std::uint8_t> payload, Kind kind) {
+    Decoded decode_payload(pple::span<const std::uint8_t> payload, Kind kind) {
         Decoded out;
         if (payload.empty()) {
             out.note = "empty resource";

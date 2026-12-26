@@ -1,4 +1,4 @@
-// pple-xml — inventory of the game's XML data model, read as data rather than guessed
+﻿// pple-xml — inventory of the game's XML data model, read as data rather than guessed
 // from the code.
 //
 //   pple-xml <pe>... [--refs] [--examples N] [--path FILTER] [--list]
@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cctype>
 #include <cstring>
 #include <fstream>
 #include <map>
@@ -70,7 +71,9 @@ struct ModuleSet {
             how = "exact";
             return true;
         }
-        if (lower(requested).ends_with(".sht")) {
+        const std::string req_lower = lower(requested);
+        const bool is_sht = req_lower.size() >= 4 && req_lower.compare(req_lower.size() - 4, 4, ".sht") == 0;
+        if (is_sht) {
             const std::string stem = replace_extension(requested, "");
             const std::string as_jpg = stem + ".jpg";
             if (has(as_jpg)) {

@@ -1,4 +1,4 @@
-// The audio module on a platform without Media Foundation — the Emscripten web build.
+﻿// The audio module on a platform without Media Foundation — the Emscripten web build.
 //
 // Every shipped sound effect is WMA (ASF), and Windows' ASF source reader is the only decoder
 // this project can rely on: no browser ships one.  This stub keeps the interface so the game
@@ -17,7 +17,7 @@ bool mf_start(std::string& error) {
 
 void mf_stop() {}
 
-bool wma_decode(std::span<const std::uint8_t>, PcmAudio& out, std::string& error) {
+bool wma_decode(pple::span<const std::uint8_t>, PcmAudio& out, std::string& error) {
     out = PcmAudio{};
     error = "WMA decoding is unavailable in this build (Media Foundation is Windows only)";
     return false;

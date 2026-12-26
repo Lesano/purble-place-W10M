@@ -1,4 +1,4 @@
-// Skeletal movie animations.
+﻿// Skeletal movie animations.
 //
 // A <Movie> document is not a sprite list.  It is a library of named part images and a set of
 // per-part keyframe tracks:
@@ -27,7 +27,7 @@
 
 #include <cstdint>
 #include <functional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -64,7 +64,7 @@ struct Movie {
 
 // Loads a movie document.  `fetch` returns the bytes of a resource by name so the caller owns
 // resource resolution; it is used for the <ImageDef xml=...> parts.
-bool movie_load(std::span<const std::uint8_t> data,
+bool movie_load(pple::span<const std::uint8_t> data,
                 const std::function<bool(const std::string&, std::vector<std::uint8_t>&)>& fetch,
                 Movie& movie, std::string& error);
 

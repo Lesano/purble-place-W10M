@@ -317,7 +317,10 @@ private:
     bool mute = false;
     std::string pairs_click;
     std::string shot_path;
-    std::string font_path = "C:\\Windows\\Fonts\\arial.ttf";
+    // Empty means "pick a sensible default": the explicit --font path wins, then the bundled
+    // Noto Sans (carried for the web build, and safe to ship with a UWP package), then common
+    // system fonts.  This keeps the desktop default working without hard-requiring a Windows path.
+    std::string font_path;
     // The browser build's sound pack directory (--audio-dir): the WAV pack `pple-res audio-pack`
     // writes, one <Event>.wav per sound.  The desktop build ignores it and decodes the WMA
     // resources itself.

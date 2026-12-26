@@ -1,4 +1,4 @@
-// Scene-graph loader for the game's UI layout XML.
+﻿// Scene-graph loader for the game's UI layout XML.
 //
 // Two levels, as the data uses them:
 //   * a node definition, <Root Type="Sprite|Button|...">, holding one or more
@@ -13,7 +13,7 @@
 
 #include <cstdint>
 #include <functional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -94,7 +94,7 @@ struct Scene {
 
 // Loads a node definition (a <Root Type=...> document) into one SceneItem.  `state` selects
 // which <Animation> provides the frame (0 is what an untouched button draws).
-bool node_definition_load(std::span<const std::uint8_t> data, SceneItem& item, std::string& error,
+bool node_definition_load(pple::span<const std::uint8_t> data, SceneItem& item, std::string& error,
                           int state = 0);
 
 // Frame rectangle inside the sheet, exactly as NodeSprite::UpdateCurrentUVs computes it:
@@ -107,7 +107,7 @@ void sprite_frame_rect(const SceneItem& item, int frame, float& x, float& y, flo
 
 // Loads a scene.  `fetch` returns the bytes of a resource by name, so the caller owns
 // resource resolution.
-bool scene_load(std::span<const std::uint8_t> data,
+bool scene_load(pple::span<const std::uint8_t> data,
                 const std::function<bool(const std::string&, std::vector<std::uint8_t>&)>& fetch,
                 Scene& scene, std::string& error);
 

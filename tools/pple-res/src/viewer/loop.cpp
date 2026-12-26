@@ -187,8 +187,17 @@ bool App::frame_step() {
                                            (event.button.y - view_oy) / view_scale, false);
             } else
             if (event.type == SDL_EVENT_KEY_DOWN) {
+#ifdef PPLE_USE_SDL2
+                const SDL_Keycode key = event.key.keysym.sym;
+#else
                 const SDL_Keycode key = event.key.key;
+#endif
+#ifdef PPLE_USE_SDL2
+                // On Windows 10 Mobile the hardware Back button emits AC_BACK; treat it like ESC.
+                if (key == SDLK_ESCAPE || key == SDLK_Q || key == SDLK_AC_BACK) {
+#else
                 if (key == SDLK_ESCAPE || key == SDLK_Q) {
+#endif
                     // In the game ESC goes back to the menu, as ReturnToMainMenu does; from the
                     // menu it quits.
                     if (screen == Screen::Concentration) {
@@ -509,8 +518,12 @@ bool App::frame_step() {
                     } else if (step.key != 0) {
                         SDL_Event key_event{};
                         key_event.type = SDL_EVENT_KEY_DOWN;
+#ifdef PPLE_USE_SDL2
+                        key_event.key.keysym.sym = step.key;
+#else
                         key_event.key.key = step.key;
                         key_event.key.down = true;
+#endif
                         SDL_PushEvent(&key_event);
                         std::printf("script key %zu: %c\n", loop.script_next - 1,
                                     static_cast<char>(step.key));

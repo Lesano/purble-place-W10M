@@ -1,6 +1,7 @@
-#include "pple/concentration.hpp"
+﻿#include "pple/concentration.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <random>
 
@@ -48,7 +49,7 @@ const CardDef* CardPools::find(int id) const {
     return nullptr;
 }
 
-bool concentration_pools_parse(std::span<const std::uint8_t> cards_xml, CardPools& pools,
+bool concentration_pools_parse(pple::span<const std::uint8_t> cards_xml, CardPools& pools,
                               std::string& error) {
     pools = CardPools{};
     XmlNode root;
@@ -83,7 +84,7 @@ bool concentration_pools_parse(std::span<const std::uint8_t> cards_xml, CardPool
     return true;
 }
 
-bool concentration_game_parse(std::span<const std::uint8_t> scene_xml, ConcentrationConstants& constants,
+bool concentration_game_parse(pple::span<const std::uint8_t> scene_xml, ConcentrationConstants& constants,
                              std::vector<ConcentrationLevel>& levels, std::string& error) {
     constants = ConcentrationConstants{};
     levels.clear();
@@ -155,7 +156,7 @@ bool concentration_game_parse(std::span<const std::uint8_t> scene_xml, Concentra
     return true;
 }
 
-bool concentration_cards_box_parse(std::span<const std::uint8_t> scene_xml, CardsBox& box,
+bool concentration_cards_box_parse(pple::span<const std::uint8_t> scene_xml, CardsBox& box,
                                    std::string& error) {
     box = CardsBox{};
     XmlNode root;
@@ -811,7 +812,7 @@ void ConcentrationBoard::tick(int ticks) {
 // UI\Concentration\RANKS.XML.  ConRoundData::CalcEndGame (0x100080718) walks four of its blocks;
 // the element names below are the ones the code searches for, verbatim, including the odd
 // "/AdvancedUnTimed" (the file spells it that way).
-bool concentration_ranks_parse(std::span<const std::uint8_t> ranks_xml, ConcentrationRanks& ranks,
+bool concentration_ranks_parse(pple::span<const std::uint8_t> ranks_xml, ConcentrationRanks& ranks,
                                std::string& error) {
     XmlNode root;
     if (!xml_parse(ranks_xml, root, error)) return false;
@@ -1028,7 +1029,7 @@ std::vector<std::uint8_t> con_settings_payload(const ConSettings& settings) {
     return out;
 }
 
-bool con_settings_parse(std::span<const std::uint8_t> payload, ConSettings& out, std::string& error) {
+bool con_settings_parse(pple::span<const std::uint8_t> payload, ConSettings& out, std::string& error) {
     XmlNode root;
     if (!xml_parse(payload, root, error)) return false;
     const XmlNode* general = root.find("GeneralData");
@@ -1100,7 +1101,7 @@ void con_settings_record_win(ConSettings& s, int difficulty, int score, std::uin
     }
 }
 
-std::vector<CardBackPaths> concentration_cardbacks(std::span<const std::uint8_t> cardbacks_xml) {
+std::vector<CardBackPaths> concentration_cardbacks(pple::span<const std::uint8_t> cardbacks_xml) {
     std::vector<CardBackPaths> out;
     XmlNode root;
     std::string error;
@@ -1121,7 +1122,7 @@ std::vector<CardBackPaths> concentration_cardbacks(std::span<const std::uint8_t>
 
 // Jar::DoFiller walks the root's children and reads `/@x`, `/@y` and `/@rotation` off each one's
 // first child -- which in these files is the `<Frame num="0" .../>` inside an `<ImageInstance>`.
-std::vector<JarPoint> concentration_jar_points(std::span<const std::uint8_t> points_xml) {
+std::vector<JarPoint> concentration_jar_points(pple::span<const std::uint8_t> points_xml) {
     std::vector<JarPoint> out;
     XmlNode root;
     std::string error;

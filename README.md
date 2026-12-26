@@ -496,5 +496,6 @@ If this reconstruction is useful or interesting to you, a **star** helps other p
 |---|---|
 | [`tools/pple-res/README.md`](tools/pple-res/README.md) | How to run the viewer and the command-line tools, the resource-resolution rules as implemented, per-screen detail, measured verification results and the honest known gaps |
 | [`tools/pple-res/web/README.md`](tools/pple-res/web/README.md) | The browser page: module map, the published site, the two headless checks |
+| [`tools/pple-res/uwp/README.md`](tools/pple-res/uwp/README.md) | Windows 10 Mobile / UWP ARM32 build: SDL2 shim, VS2017 v141 toolchain, WAV audio pack, AppX signing and sideloading |
 | [`tools/pple-res/src/viewer/README.md`](tools/pple-res/src/viewer/README.md) | Viewer module map: what owns each screen, its state and its clocks |
 | [`AGENTS.md`](AGENTS.md) | Scope, the settled behaviour not to regress, and the expected verification baseline |

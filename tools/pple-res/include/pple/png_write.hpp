@@ -1,4 +1,4 @@
-// PNG encoder: the counterpart of png.cpp's decoder, used by the savegame's thumbnail.
+﻿// PNG encoder: the counterpart of png.cpp's decoder, used by the savegame's thumbnail.
 //
 // The shipped game stores that thumbnail as PNG bytes in the RGMH container's thumbnail block
 // (WriteSpecialFolderFileRichGameHeader 0x1000A1D18 takes `*(u32 *)thumbnail` as its size, so
@@ -8,7 +8,7 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -16,7 +16,7 @@ namespace pple {
 
 // Encodes 8-bit RGBA rows into a complete PNG file image (signature included).  `rgba` must be
 // width * height * 4 bytes.  The result is an 8-bit RGBA (colour type 6) PNG.
-bool png_write(std::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height,
+bool png_write(pple::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height,
                std::vector<std::uint8_t>& out, std::string& error);
 
 }  // namespace pple

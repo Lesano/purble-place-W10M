@@ -1,4 +1,4 @@
-#include "pple/pe_image.hpp"
+﻿#include "pple/pe_image.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -13,11 +13,11 @@ constexpr std::uint32_t kResourceDirectory = 2;
 constexpr std::uint32_t kDebugDirectory = 6;
 constexpr std::size_t kMaxNameChars = 512;
 
-std::uint16_t rd16(std::span<const std::uint8_t> b, std::size_t off) {
+std::uint16_t rd16(pple::span<const std::uint8_t> b, std::size_t off) {
     return static_cast<std::uint16_t>(b[off] | (static_cast<std::uint16_t>(b[off + 1]) << 8));
 }
 
-std::uint32_t rd32(std::span<const std::uint8_t> b, std::size_t off) {
+std::uint32_t rd32(pple::span<const std::uint8_t> b, std::size_t off) {
     return static_cast<std::uint32_t>(b[off]) | (static_cast<std::uint32_t>(b[off + 1]) << 8) |
            (static_cast<std::uint32_t>(b[off + 2]) << 16) | (static_cast<std::uint32_t>(b[off + 3]) << 24);
 }
@@ -35,7 +35,7 @@ std::string normalise(const std::string& s) {
 }
 
 // UTF-16LE bytes to UTF-8, lossy for anything outside the BMP.
-std::string utf16le_to_utf8(std::span<const std::uint8_t> b, std::size_t offset, std::size_t max_bytes) {
+std::string utf16le_to_utf8(pple::span<const std::uint8_t> b, std::size_t offset, std::size_t max_bytes) {
     std::string out;
     for (std::size_t i = offset; i + 1 < b.size() && i - offset < max_bytes; i += 2) {
         const std::uint32_t cp = static_cast<std::uint32_t>(rd16(b, i));

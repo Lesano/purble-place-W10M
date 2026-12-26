@@ -1,4 +1,4 @@
-// JPEG decoding for the browser build.
+﻿// JPEG decoding for the browser build.
 //
 // The desktop viewer decodes the shipped .jpg sheets with SDL3_image.  SDL3_image has no
 // Emscripten port, and building the whole library for wasm would pull in a backend per format
@@ -44,7 +44,7 @@ void jpeg_quiet(j_common_ptr info) {
 
 }  // namespace
 
-bool jpeg_decode_rgba(std::span<const std::uint8_t> data, Decoded& out) {
+bool jpeg_decode_rgba(pple::span<const std::uint8_t> data, Decoded& out) {
     jpeg_decompress_struct info{};
     JpegError error{};
     info.err = jpeg_std_error(&error.pub);

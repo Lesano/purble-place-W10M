@@ -1,4 +1,4 @@
-#include "pple/inflate.hpp"
+﻿#include "pple/inflate.hpp"
 
 #include <array>
 #include <cstring>
@@ -11,7 +11,7 @@ constexpr int kMaxBits = 15;
 // LSB-first bit reader over a byte span.
 class BitReader {
 public:
-    explicit BitReader(std::span<const std::uint8_t> in) : in_(in) {}
+    explicit BitReader(pple::span<const std::uint8_t> in) : in_(in) {}
 
     // Returns -1 when the input is exhausted.
     int bit() {
@@ -39,7 +39,7 @@ public:
     bool overran() const { return bit_pos_ > in_.size() * 8u; }
 
 private:
-    std::span<const std::uint8_t> in_;
+    pple::span<const std::uint8_t> in_;
     std::size_t bit_pos_ = 0;
 };
 
@@ -209,7 +209,7 @@ bool build_dynamic(BitReader& br, Huffman& lit, Huffman& dist, std::string& erro
 
 }  // namespace
 
-InflateStatus inflate_raw(std::span<const std::uint8_t> in, std::vector<std::uint8_t>& out) {
+InflateStatus inflate_raw(pple::span<const std::uint8_t> in, std::vector<std::uint8_t>& out) {
     InflateStatus status;
     status.out_begin = out.size();
 

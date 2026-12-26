@@ -1,4 +1,4 @@
-// Purble Pairs (the Concentration game): data and rules, no SDL.
+﻿// Purble Pairs (the Concentration game): data and rules, no SDL.
 //
 // Everything here is a reading of the executable:
 //
@@ -26,7 +26,7 @@
 
 #include <array>
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -139,7 +139,7 @@ struct CardBackPaths {
     std::string movie;   // CardBack+1032,   /moviepath    the jar's burst movie
     std::string prog;    // CardBack+1288,   /progpath     the progress meter's indicator
 };
-std::vector<CardBackPaths> concentration_cardbacks(std::span<const std::uint8_t> cardbacks_xml);
+std::vector<CardBackPaths> concentration_cardbacks(pple::span<const std::uint8_t> cardbacks_xml);
 
 // One `<ImageInstance><Frame num="0" x= y= rotation=/>` of a `*_Points.xml`.  The four shipped
 // files (Shamrock/Heart/Smiley/GumDrop_Points.xml) each hold 28 of them.
@@ -148,13 +148,13 @@ struct JarPoint {
     int y = 0;
     float rotation = 0.0f;  // radians, as Jar::DoFiller stores it (degrees * 0.017453292)
 };
-std::vector<JarPoint> concentration_jar_points(std::span<const std::uint8_t> points_xml);
+std::vector<JarPoint> concentration_jar_points(pple::span<const std::uint8_t> points_xml);
 
-bool concentration_pools_parse(std::span<const std::uint8_t> cards_xml, CardPools& pools,
+bool concentration_pools_parse(pple::span<const std::uint8_t> cards_xml, CardPools& pools,
                               std::string& error);
-bool concentration_game_parse(std::span<const std::uint8_t> scene_xml, ConcentrationConstants& constants,
+bool concentration_game_parse(pple::span<const std::uint8_t> scene_xml, ConcentrationConstants& constants,
                              std::vector<ConcentrationLevel>& levels, std::string& error);
-bool concentration_cards_box_parse(std::span<const std::uint8_t> scene_xml, CardsBox& box,
+bool concentration_cards_box_parse(pple::span<const std::uint8_t> scene_xml, CardsBox& box,
                                    std::string& error);
 
 // One placed card.  Indices, columns and rows are the engine's own (Card+28, +56, +52).
@@ -267,7 +267,7 @@ struct ConcentrationRanks {
     std::vector<ScoreRank> advanced_untimed;
 };
 
-bool concentration_ranks_parse(std::span<const std::uint8_t> ranks_xml, ConcentrationRanks& ranks,
+bool concentration_ranks_parse(pple::span<const std::uint8_t> ranks_xml, ConcentrationRanks& ranks,
                                std::string& error);
 
 // ConGeneralData (ToXml 0x10007FC40, FromXml 0x10007FE7C) together with TipManager's
@@ -312,7 +312,7 @@ struct ConSettings {
 };
 
 // Accepts the container's payload (BOM + UTF-16LE) or plain text.
-bool con_settings_parse(std::span<const std::uint8_t> payload, ConSettings& out, std::string& error);
+bool con_settings_parse(pple::span<const std::uint8_t> payload, ConSettings& out, std::string& error);
 
 // The exact bytes the game writes: FF FE, the document as UTF-16LE, and a terminating NUL unit.
 std::vector<std::uint8_t> con_settings_payload(const ConSettings& settings);

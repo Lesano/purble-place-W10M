@@ -1,4 +1,4 @@
-// PNG decoder built on the DEFLATE decoder in inflate.hpp.
+﻿// PNG decoder built on the DEFLATE decoder in inflate.hpp.
 //
 // Scope: non-interlaced PNG, bit depths 1/2/4/8/16, colour types 0/2/3/4/6, tRNS for
 // palette and grey.  Everything is expanded to 8-bit RGBA, which is byte-for-byte
@@ -6,7 +6,7 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -25,10 +25,10 @@ struct PngImage {
 };
 
 // Decodes a whole PNG file image (signature included).
-bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& error);
+bool png_decode(pple::span<const std::uint8_t> data, PngImage& out, std::string& error);
 
 // Reads only the IHDR, for cheap identification.
-bool png_probe(std::span<const std::uint8_t> data, std::uint32_t& width, std::uint32_t& height,
+bool png_probe(pple::span<const std::uint8_t> data, std::uint32_t& width, std::uint32_t& height,
                int& bit_depth, int& colour_type, bool& interlaced);
 
 }  // namespace pple

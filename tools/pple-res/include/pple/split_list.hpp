@@ -1,4 +1,4 @@
-// SplitList.xml — the per-sheet descriptor the engine reads at startup.
+﻿// SplitList.xml — the per-sheet descriptor the engine reads at startup.
 //
 // ResourceManager::Initialize (PurblePlace.exe 0x1000A20B4) loads "SplitList.xml" through
 // XmlManager, walks /Texture, and stores {name -> (width,height)} in a sorted list at
@@ -17,7 +17,7 @@
 
 #include <cstdint>
 #include <functional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -30,7 +30,7 @@ struct SplitSheet {
 };
 
 // Parses a SplitList.xml payload.
-bool split_list_parse(std::span<const std::uint8_t> data, std::vector<SplitSheet>& out,
+bool split_list_parse(pple::span<const std::uint8_t> data, std::vector<SplitSheet>& out,
                       std::string& error);
 
 // Parses a SplitList.xml payload fetched by resource name (usually "SplitList.xml").

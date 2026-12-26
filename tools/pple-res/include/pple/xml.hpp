@@ -1,4 +1,4 @@
-// Minimal XML reader for the game's data files.
+﻿// Minimal XML reader for the game's data files.
 //
 // The shipped XML is simple: a declaration, comments, nested elements, attributes in
 // double or single quotes, and text.  No namespaces, no CDATA, no DTDs.  Input may be
@@ -7,7 +7,7 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -34,9 +34,9 @@ struct XmlNode {
 };
 
 // Decodes the byte stream (BOM aware) and parses it.  Returns false with a message.
-bool xml_parse(std::span<const std::uint8_t> data, XmlNode& root, std::string& error);
+bool xml_parse(pple::span<const std::uint8_t> data, XmlNode& root, std::string& error);
 
 // UTF-16/UTF-8 BOM aware conversion to UTF-8 text.
-std::string xml_to_utf8(std::span<const std::uint8_t> data);
+std::string xml_to_utf8(pple::span<const std::uint8_t> data);
 
 }  // namespace pple

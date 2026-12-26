@@ -1,6 +1,7 @@
-#include "pple/cakes.hpp"
+﻿#include "pple/cakes.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <functional>
 

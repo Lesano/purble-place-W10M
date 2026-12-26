@@ -33,7 +33,7 @@ namespace pple::viewer {
                  "                    is the only decoder this project has.  See web/README.md\n"
                  "  --pairs-state PATH  save the round when the player returns to the menu, and\n"
                  "                      resume it (with its board thumbnail) when the file holds one\n"
-                 "  --pairs-click I,J  flip these cell indices, through the mouse handler\n"                 "  --frame N         frame index within the sprite (default 0)\n"                 "  --state N         which <Animation> of a Button node to show (default 0;\n"                 "                     the engine starts at 0 and moves to 1 on <enter>, 2 on <down>)\n"                 "  --list            list viewable resources and exit\n"                 "  --shot FILE.ppm   render one frame offscreen, write it, exit\n"                 "  --width N --height N   window size (default 1400x900)\n"                 "  --font PATH       TTF for the HUD (default C:\\Windows\\Fonts\\arial.ttf)\n"                 "  --all             include resources this viewer cannot decode\n\n"                 "  keys: LEFT/RIGHT or PGUP/PGDN navigate, SPACE toggles integer scaling,\n"                 "        in --menu/--pairs: click a hot-spot, N new game, R reshuffle, ESC quits\n"                 "        (ESC in the Concentration screen returns to the menu)\n");
+                 "  --pairs-click I,J  flip these cell indices, through the mouse handler\n"                 "  --frame N         frame index within the sprite (default 0)\n"                 "  --state N         which <Animation> of a Button node to show (default 0;\n"                 "                     the engine starts at 0 and moves to 1 on <enter>, 2 on <down>)\n"                 "  --list            list viewable resources and exit\n"                 "  --shot FILE.ppm   render one frame offscreen, write it, exit\n"                 "  --width N --height N   window size (default 1400x900)\n"                 "  --font PATH       TTF for the HUD (default: bundled Noto Sans, then a system font)\n"                 "  --all             include resources this viewer cannot decode\n\n"                 "  keys: LEFT/RIGHT or PGUP/PGDN navigate, SPACE toggles integer scaling,\n"                 "        in --menu/--pairs: click a hot-spot, N new game, R reshuffle, ESC quits\n"                 "        (ESC in the Concentration screen returns to the menu)\n");
     }
     std::size_t parse_index(const char* text) {
         return static_cast<std::size_t>(std::strtoul(text, nullptr, 10));
@@ -305,10 +305,45 @@ int App::run(int argc, char** argv) {
     }
 
     if (TTF_Init()) {
-        font = TTF_OpenFont(font_path.c_str(), 15.0f);
-        if (font == nullptr)            std::fprintf(stderr, "TTF_OpenFont(%s): %s\n", font_path.c_str(), SDL_GetError());
-    } else
-    {
+        auto try_font = [&](const std::string& path) -> bool {
+            if (path.empty()) return false;
+            TTF_Font* f = TTF_OpenFont(path.c_str(), 15.0f);
+            if (f == nullptr) return false;
+            font_path = path;
+            font = f;
+            return true;
+        };
+
+        bool loaded = false;
+        if (!font_path.empty()) {
+            loaded = try_font(font_path);
+            if (!loaded)
+                std::fprintf(stderr, "TTF_OpenFont(%s): %s\n", font_path.c_str(), SDL_GetError());
+        } else {
+            // Prefer an explicit/bundled font (works on desktop, web preload and UWP packages),
+            // then fall back to common system locations.
+            std::vector<std::string> candidates = {
+                "fonts/NotoSans-Regular.ttf",
+                "NotoSans-Regular.ttf",
+                "web/fonts/NotoSans-Regular.ttf",
+                "tools/pple-res/web/fonts/NotoSans-Regular.ttf",
+            };
+            const char* base = SDL_GetBasePath();
+            if (base != nullptr && *base != '\0') {
+                candidates.emplace_back(std::string(base) + "fonts/NotoSans-Regular.ttf");
+                candidates.emplace_back(std::string(base) + "NotoSans-Regular.ttf");
+            }
+#ifdef _WIN32
+            candidates.emplace_back("C:\\Windows\\Fonts\\segoeui.ttf");
+            candidates.emplace_back("C:\\Windows\\Fonts\\arial.ttf");
+#endif
+            for (const std::string& c : candidates) {
+                if (try_font(c)) { loaded = true; break; }
+            }
+        }
+        if (!loaded)
+            std::fprintf(stderr, "font: no usable TTF found (HUD/tips will be textless); pass --font PATH\n");
+    } else {
         std::fprintf(stderr, "TTF_Init: %s\n", SDL_GetError());
     }
 

@@ -1,4 +1,4 @@
-// .mui string tables.
+﻿// .mui string tables.
 //
 // The labels in the XML carry values of the form "|id|context|English text//comment".  The
 // engine resolves them through LocalizeMessage (PurblePlace.exe 0x1000B664C), which is the
@@ -14,7 +14,7 @@
 
 #include <cstdint>
 #include <map>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -38,7 +38,7 @@ bool mui_load(const PeImage& pe, MuiStrings& out, std::string& error);
 std::string utf8_from_utf16(const std::u16string& text);
 
 // The XML resources are mostly ASCII, some UTF-8 with a BOM, some UTF-16LE with one.
-std::string xml_payload_to_utf8(std::span<const std::uint8_t> data);
+std::string xml_payload_to_utf8(pple::span<const std::uint8_t> data);
 
 // A localiser resolves a "|id|context|English" reference.  `fallback` is the embedded English.
 using Localiser = std::string (*)(int id, const std::string& fallback, void* user);

@@ -1,4 +1,4 @@
-#include "pple/png.hpp"
+﻿#include "pple/png.hpp"
 
 #include <array>
 #include <cstring>
@@ -10,7 +10,7 @@ namespace {
 
 constexpr std::array<std::uint8_t, 8> kSignature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
-std::uint32_t be32(std::span<const std::uint8_t> b, std::size_t o) {
+std::uint32_t be32(pple::span<const std::uint8_t> b, std::size_t o) {
     return (static_cast<std::uint32_t>(b[o]) << 24) | (static_cast<std::uint32_t>(b[o + 1]) << 16) |
            (static_cast<std::uint32_t>(b[o + 2]) << 8) | static_cast<std::uint32_t>(b[o + 3]);
 }
@@ -49,7 +49,7 @@ struct ExpandContext {
     std::uint16_t key_r = 0, key_g = 0, key_b = 0;
 };
 
-std::uint32_t sample_at(std::span<const std::uint8_t> row, int index, int bit_depth) {
+std::uint32_t sample_at(pple::span<const std::uint8_t> row, int index, int bit_depth) {
     if (bit_depth == 8) return row[static_cast<std::size_t>(index)];
     if (bit_depth == 16) return (static_cast<std::uint32_t>(row[static_cast<std::size_t>(index) * 2]) << 8) |
                                row[static_cast<std::size_t>(index) * 2 + 1];
@@ -71,7 +71,7 @@ void scale_to_8(std::uint32_t value, int bit_depth, std::uint8_t& out) {
     }
 }
 
-void expand_row(std::span<const std::uint8_t> row, std::uint32_t width, const ExpandContext& ctx,
+void expand_row(pple::span<const std::uint8_t> row, std::uint32_t width, const ExpandContext& ctx,
                 std::uint8_t* dst) {
     const int per_pixel = channels_for(ctx.colour_type);
     for (std::uint32_t x = 0; x < width; ++x) {
@@ -138,7 +138,7 @@ std::string PngImage::colour_type_name() const {
     }
 }
 
-bool png_probe(std::span<const std::uint8_t> data, std::uint32_t& width, std::uint32_t& height,
+bool png_probe(pple::span<const std::uint8_t> data, std::uint32_t& width, std::uint32_t& height,
                int& bit_depth, int& colour_type, bool& interlaced) {
     if (data.size() < 8 + 25 || std::memcmp(data.data(), kSignature.data(), 8) != 0) return false;
     if (std::memcmp(data.data() + 12, "IHDR", 4) != 0) return false;
@@ -150,7 +150,7 @@ bool png_probe(std::span<const std::uint8_t> data, std::uint32_t& width, std::ui
     return true;
 }
 
-bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& error) {
+bool png_decode(pple::span<const std::uint8_t> data, PngImage& out, std::string& error) {
     std::uint32_t width = 0, height = 0;
     int bit_depth = 0, colour_type = 0;
     bool interlaced = false;
@@ -190,7 +190,7 @@ bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& 
             error = "chunk " + type + " overruns the file";
             return false;
         }
-        const std::span<const std::uint8_t> chunk = data.subspan(body, length);
+        const pple::span<const std::uint8_t> chunk = data.subspan(body, length);
         if (type == "IDAT") {
             idat.insert(idat.end(), chunk.begin(), chunk.end());
         } else if (type == "PLTE") {
@@ -240,7 +240,7 @@ bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& 
         return false;
     }
     std::vector<std::uint8_t> raw;
-    const InflateStatus st = inflate_raw(std::span<const std::uint8_t>(idat).subspan(2), raw);
+    const InflateStatus st = inflate_raw(pple::span<const std::uint8_t>(idat).subspan(2), raw);
     if (!st.ok) {
         error = "inflate failed: " + st.error;
         return false;
@@ -268,7 +268,7 @@ bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& 
     for (std::uint32_t y = 0; y < height; ++y) {
         const std::size_t base = static_cast<std::size_t>(y) * (stride + 1);
         const int filter = raw[base];
-        const std::span<const std::uint8_t> src = std::span<const std::uint8_t>(raw).subspan(base + 1, stride);
+        const pple::span<const std::uint8_t> src = pple::span<const std::uint8_t>(raw).subspan(base + 1, stride);
         for (std::size_t i = 0; i < stride; ++i) {
             const std::uint8_t left = i >= bpp ? current[i - bpp] : 0;
             const std::uint8_t up = previous[i];
@@ -286,7 +286,7 @@ bool png_decode(std::span<const std::uint8_t> data, PngImage& out, std::string& 
             }
             current[i] = value;
         }
-        expand_row(std::span<const std::uint8_t>(current), width, ctx,
+        expand_row(pple::span<const std::uint8_t>(current), width, ctx,
                    out.rgba.data() + static_cast<std::size_t>(y) * width * 4);
         previous.swap(current);
         std::fill(current.begin(), current.end(), 0);

@@ -1,4 +1,4 @@
-#include "pple/cab.hpp"
+﻿#include "pple/cab.hpp"
 
 #include <cstring>
 
@@ -7,11 +7,11 @@
 namespace pple {
 namespace {
 
-std::uint16_t rd16(std::span<const std::uint8_t> b, std::size_t off) {
+std::uint16_t rd16(pple::span<const std::uint8_t> b, std::size_t off) {
     return static_cast<std::uint16_t>(b[off] | (static_cast<std::uint16_t>(b[off + 1]) << 8));
 }
 
-std::uint32_t rd32(std::span<const std::uint8_t> b, std::size_t off) {
+std::uint32_t rd32(pple::span<const std::uint8_t> b, std::size_t off) {
     return static_cast<std::uint32_t>(b[off]) | (static_cast<std::uint32_t>(b[off + 1]) << 8) |
            (static_cast<std::uint32_t>(b[off + 2]) << 16) | (static_cast<std::uint32_t>(b[off + 3]) << 24);
 }
@@ -34,11 +34,11 @@ std::string CabArchive::version_string() const {
     return std::to_string(version_major) + "." + std::to_string(version_minor);
 }
 
-bool CabArchive::looks_like_cab(std::span<const std::uint8_t> data) {
+bool CabArchive::looks_like_cab(pple::span<const std::uint8_t> data) {
     return data.size() >= kHeaderSize && std::memcmp(data.data(), "MSCF\0\0\0\0", 8) == 0;
 }
 
-std::optional<CabArchive> CabArchive::parse(std::span<const std::uint8_t> data, std::string& error) {
+std::optional<CabArchive> CabArchive::parse(pple::span<const std::uint8_t> data, std::string& error) {
     if (!looks_like_cab(data)) {
         error = "missing MSCF signature";
         return std::nullopt;
@@ -124,7 +124,7 @@ std::optional<CabArchive> CabArchive::parse(std::span<const std::uint8_t> data, 
     return cab;
 }
 
-bool CabArchive::extract_folder(std::span<const std::uint8_t> data, std::uint16_t folder_index,
+bool CabArchive::extract_folder(pple::span<const std::uint8_t> data, std::uint16_t folder_index,
                                 std::vector<std::uint8_t>& out, std::string& error,
                                 std::size_t* block_errors) const {
     if (folder_index >= folders.size()) {
@@ -144,7 +144,7 @@ bool CabArchive::extract_folder(std::span<const std::uint8_t> data, std::uint16_
         const std::size_t header = q;
         const std::uint16_t csize = rd16(data, header + 4);
         const std::uint16_t usize = rd16(data, header + 6);
-        const std::span<const std::uint8_t> payload = data.subspan(header + 8, csize);
+        const pple::span<const std::uint8_t> payload = data.subspan(header + 8, csize);
 
         // One MSZIP segment per CFDATA block: "CK" then a raw DEFLATE stream.
         if (payload.size() < 2 || payload[0] != 'C' || payload[1] != 'K') {
@@ -170,7 +170,7 @@ bool CabArchive::extract_folder(std::span<const std::uint8_t> data, std::uint16_
     return bad == 0;
 }
 
-bool CabArchive::extract_single(std::span<const std::uint8_t> data, std::vector<std::uint8_t>& out,
+bool CabArchive::extract_single(pple::span<const std::uint8_t> data, std::vector<std::uint8_t>& out,
                                 std::string& error) const {
     if (folders.size() != 1 || files.size() != 1) {
         error = "not a single-folder single-file cabinet (" + std::to_string(folders.size()) +

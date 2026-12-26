@@ -1,4 +1,4 @@
-// Raw DEFLATE (RFC 1951) decoder, no external dependencies.
+﻿// Raw DEFLATE (RFC 1951) decoder, no external dependencies.
 //
 // MSZIP cabinet segments are raw DEFLATE streams and the 32 KiB history window is
 // carried across the CFDATA blocks of one folder.  That falls out naturally here
@@ -8,7 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -23,6 +23,6 @@ struct InflateStatus {
 
 // Decodes one complete DEFLATE stream from `in`, appending the result to `out`.
 // Stops at the end-of-block symbol 256, so trailing padding bits are ignored.
-InflateStatus inflate_raw(std::span<const std::uint8_t> in, std::vector<std::uint8_t>& out);
+InflateStatus inflate_raw(pple::span<const std::uint8_t> in, std::vector<std::uint8_t>& out);
 
 }  // namespace pple

@@ -1,3 +1,4 @@
+﻿#include <cctype>
 #include "pple/mui.hpp"
 
 #include <cstdlib>
@@ -33,7 +34,7 @@ std::string utf8_from_utf16(const std::u16string& text) {
     return out;
 }
 
-std::string xml_payload_to_utf8(std::span<const std::uint8_t> d) {
+std::string xml_payload_to_utf8(pple::span<const std::uint8_t> d) {
     if (d.size() >= 2 && d[0] == 0xFF && d[1] == 0xFE) {
         std::u16string u;
         for (std::size_t i = 2; i + 1 < d.size(); i += 2)

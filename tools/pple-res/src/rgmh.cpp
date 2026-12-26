@@ -1,3 +1,4 @@
+﻿#include <cctype>
 #include "pple/rgmh.hpp"
 
 #include <cstring>
@@ -12,7 +13,7 @@ constexpr std::size_t kProjectNameOffset = 0x28;
 constexpr std::size_t kFileNameOffset = 0x828;
 constexpr std::size_t kNameCapacity = 0x3FF;  // wcscpy_s sizeInWords
 
-std::uint32_t rd32(std::span<const std::uint8_t> b, std::size_t o) {
+std::uint32_t rd32(pple::span<const std::uint8_t> b, std::size_t o) {
     return static_cast<std::uint32_t>(b[o]) | (static_cast<std::uint32_t>(b[o + 1]) << 8) |
            (static_cast<std::uint32_t>(b[o + 2]) << 16) | (static_cast<std::uint32_t>(b[o + 3]) << 24);
 }
@@ -25,7 +26,7 @@ void wr32(std::vector<std::uint8_t>& b, std::size_t o, std::uint32_t v) {
 }
 
 // Reads a NUL-terminated UTF-16LE string that must stay inside [offset, limit).
-std::u16string read_wide(std::span<const std::uint8_t> d, std::size_t offset, std::size_t limit) {
+std::u16string read_wide(pple::span<const std::uint8_t> d, std::size_t offset, std::size_t limit) {
     std::u16string out;
     for (std::size_t i = offset; i + 1 < limit; i += 2) {
         const char16_t c = static_cast<char16_t>(d[i] | (static_cast<std::uint16_t>(d[i + 1]) << 8));
@@ -56,14 +57,14 @@ bool write_wide(std::vector<std::uint8_t>& b, std::size_t offset, std::size_t li
 
 }  // namespace
 
-std::size_t first_difference(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b) {
+std::size_t first_difference(pple::span<const std::uint8_t> a, pple::span<const std::uint8_t> b) {
     const std::size_t n = a.size() < b.size() ? a.size() : b.size();
     for (std::size_t i = 0; i < n; ++i)
         if (a[i] != b[i]) return i;
     return a.size() == b.size() ? std::string::npos : n;
 }
 
-bool rgmh_read(std::span<const std::uint8_t> data, RgmhFile& out, std::string& error) {
+bool rgmh_read(pple::span<const std::uint8_t> data, RgmhFile& out, std::string& error) {
     out = RgmhFile{};
     if (data.size() < 0x28) {
         error = "shorter than the RGMH header prefix";

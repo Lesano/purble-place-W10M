@@ -1,6 +1,7 @@
-#include "pple/shop.hpp"
+﻿#include "pple/shop.hpp"
 
 #include <algorithm>
+#include <cctype>
 
 namespace pple {
 namespace {

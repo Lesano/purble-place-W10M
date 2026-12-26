@@ -1,4 +1,4 @@
-// The "RGMH" save-file container.
+﻿// The "RGMH" save-file container.
 //
 // Written by WriteSpecialFolderFileRichGameHeader (PurblePlace.exe 0x1000A1D18), read by
 // ReadSpecialFolderFileRichGameHeader (0x1000A1E30).  Both were reversed, so every field
@@ -31,7 +31,7 @@
 
 #include <array>
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -54,13 +54,13 @@ struct RgmhFile {
 };
 
 // Returns false with a message for anything the reader itself would reject.
-bool rgmh_read(std::span<const std::uint8_t> data, RgmhFile& out, std::string& error);
+bool rgmh_read(pple::span<const std::uint8_t> data, RgmhFile& out, std::string& error);
 
 // Re-emits the container.  The header block is rebuilt from the fields the writer fills, so a
 // successful round trip is evidence that nothing else is stored in it.
 std::vector<std::uint8_t> rgmh_write(const RgmhFile& file);
 
 // Index of the first differing byte, or npos when the two buffers are equal.
-std::size_t first_difference(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b);
+std::size_t first_difference(pple::span<const std::uint8_t> a, pple::span<const std::uint8_t> b);
 
 }  // namespace pple

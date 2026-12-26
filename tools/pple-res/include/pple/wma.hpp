@@ -1,4 +1,4 @@
-// WMA (ASF) decoding through Media Foundation.
+﻿// WMA (ASF) decoding through Media Foundation.
 //
 // SDL3_mixer is not an option: its decoder set is aiff, au, flac, fluidsynth, gme, mp3, opus,
 // raw, sinewave, timidity, vorbis, voc, wav, wavpack and xmp, with no ASF/WMA entry (checked
@@ -12,7 +12,7 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -41,7 +41,7 @@ void mf_stop();
 
 // Decodes an ASF/WMA buffer to 16-bit PCM.  Returns false with a message on failure; the HRESULT
 // of the failing step is included because MF errors are otherwise anonymous.
-bool wma_decode(std::span<const std::uint8_t> data, PcmAudio& out, std::string& error);
+bool wma_decode(pple::span<const std::uint8_t> data, PcmAudio& out, std::string& error);
 
 // Writes the decoded audio as a plain RIFF/WAVE file, so a decode can be checked by ear.
 bool wav_write(const std::string& path, const PcmAudio& audio);
@@ -49,6 +49,6 @@ bool wav_write(const std::string& path, const PcmAudio& audio);
 // Reads a 16-bit PCM RIFF/WAVE buffer — what wav_write produces and what `pple-res audio-pack`
 // writes for the web build, which has no Media Foundation and therefore cannot decode the
 // shipped WMA resources itself (see the web/README.md).
-bool wav_read(std::span<const std::uint8_t> data, PcmAudio& out, std::string& error);
+bool wav_read(pple::span<const std::uint8_t> data, PcmAudio& out, std::string& error);
 
 }  // namespace pple

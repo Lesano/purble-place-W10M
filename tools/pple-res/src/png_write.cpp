@@ -1,9 +1,9 @@
-#include "pple/png_write.hpp"
+﻿#include "pple/png_write.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstring>
-#include <span>
+#include "pple/span.hpp"
 
 namespace pple {
 namespace {
@@ -18,7 +18,7 @@ void push_be32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 }
 
 // The CRC-32 of the PNG specification: reflected 0xEDB88320 with the usual pre/post inversion.
-std::uint32_t crc32(std::span<const std::uint8_t> data, std::uint32_t seed = 0xFFFFFFFFu) {
+std::uint32_t crc32(pple::span<const std::uint8_t> data, std::uint32_t seed = 0xFFFFFFFFu) {
     static std::array<std::uint32_t, 256> table{};
     static bool ready = false;
     if (!ready) {
@@ -36,18 +36,18 @@ std::uint32_t crc32(std::span<const std::uint8_t> data, std::uint32_t seed = 0xF
 
 // One chunk: length, type, payload, CRC over type + payload.
 void push_chunk(std::vector<std::uint8_t>& out, const char type[5],
-                std::span<const std::uint8_t> payload) {
+                pple::span<const std::uint8_t> payload) {
     push_be32(out, static_cast<std::uint32_t>(payload.size()));
     const std::size_t crc_begin = out.size();
     for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>(type[i]));
     out.insert(out.end(), payload.begin(), payload.end());
-    const std::uint32_t crc = crc32(std::span<const std::uint8_t>(out).subspan(crc_begin)) ^
+    const std::uint32_t crc = crc32(pple::span<const std::uint8_t>(out).subspan(crc_begin)) ^
                               0xFFFFFFFFu;
     push_be32(out, crc);
 }
 
 // An Adler-32 over the uncompressed data, which the zlib wrapper that DEFLATE rides in needs.
-std::uint32_t adler32(std::span<const std::uint8_t> data) {
+std::uint32_t adler32(pple::span<const std::uint8_t> data) {
     std::uint32_t a = 1, b = 0;
     for (std::uint8_t byte : data) {
         a = (a + byte) % 65521u;
@@ -58,7 +58,7 @@ std::uint32_t adler32(std::span<const std::uint8_t> data) {
 
 // zlib stream (RFC 1950) whose single DEFLATE block is stored, not compressed: BFINAL 1, BTYPE 00,
 // then LEN/NLEN and the raw bytes, in at most 65535-byte blocks.
-std::vector<std::uint8_t> zlib_stored(std::span<const std::uint8_t> data) {
+std::vector<std::uint8_t> zlib_stored(pple::span<const std::uint8_t> data) {
     std::vector<std::uint8_t> out;
     out.reserve(data.size() + data.size() / 65535 * 5 + 16);
     out.push_back(0x78);  // CM 8, CINFO 7: 32 KiB window
@@ -83,7 +83,7 @@ std::vector<std::uint8_t> zlib_stored(std::span<const std::uint8_t> data) {
 
 }  // namespace
 
-bool png_write(std::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height,
+bool png_write(pple::span<const std::uint8_t> rgba, std::uint32_t width, std::uint32_t height,
                std::vector<std::uint8_t>& out, std::string& error) {
     out.clear();
     error.clear();

@@ -1,4 +1,4 @@
-// Minimal PE reader: image headers plus the full resource tree.
+﻿// Minimal PE reader: image headers plus the full resource tree.
 //
 // Only what a resource container needs: DOS/NT headers, the section table for
 // RVA->file-offset translation, and the three-level resource directory, with both
@@ -7,7 +7,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,7 +40,7 @@ public:
 
     const std::vector<ResourceEntry>& resources() const { return resources_; }
     const std::vector<Section>& sections() const { return sections_; }
-    std::span<const std::uint8_t> file_bytes() const { return bytes_; }
+    pple::span<const std::uint8_t> file_bytes() const { return bytes_; }
 
     std::uint16_t machine() const { return machine_; }
     std::uint16_t subsystem() const { return subsystem_; }
@@ -63,7 +63,7 @@ private:
     void parse_resources(std::string& error);
 
     std::vector<std::uint8_t> storage_;
-    std::span<const std::uint8_t> bytes_;
+    pple::span<const std::uint8_t> bytes_;
     std::vector<ResourceEntry> resources_;
     std::vector<Section> sections_;
     std::uint16_t machine_ = 0;

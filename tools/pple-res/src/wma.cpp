@@ -1,4 +1,4 @@
-#include "pple/wma.hpp"
+﻿#include "pple/wma.hpp"
 
 #include <atomic>
 #include <cstdio>
@@ -27,7 +27,7 @@ bool g_mf_ready = false;
 // temporary file.
 class MemoryStream final : public IStream {
 public:
-    MemoryStream(std::span<const std::uint8_t> data) : data_(data) {}
+    MemoryStream(pple::span<const std::uint8_t> data) : data_(data) {}
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override {
         if (out == nullptr) return E_POINTER;
@@ -103,7 +103,7 @@ public:
 private:
     ~MemoryStream() = default;
     std::atomic<ULONG> refs_{1};
-    std::span<const std::uint8_t> data_;
+    pple::span<const std::uint8_t> data_;
     std::uint64_t pos_ = 0;
 };
 
@@ -143,7 +143,7 @@ void mf_stop() {
     g_mf_ready = false;
 }
 
-bool wma_decode(std::span<const std::uint8_t> data, PcmAudio& out, std::string& error) {
+bool wma_decode(pple::span<const std::uint8_t> data, PcmAudio& out, std::string& error) {
     out = PcmAudio{};
     std::string start_error;
     if (!mf_start(start_error)) {

@@ -1,4 +1,4 @@
-// pple-res — resource loader for the Purble Place asset DLLs.
+﻿// pple-res — resource loader for the Purble Place asset DLLs.
 //
 //   pple-res summary <pe>...
 //   pple-res list    <pe> [--grep TEXT] [--limit N]
@@ -23,7 +23,7 @@
 #include <iostream>
 #include <map>
 #include <optional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,19 +45,19 @@ using pple::CabArchive;
 using pple::PeImage;
 using pple::ResourceEntry;
 
-std::uint16_t rd16(std::span<const std::uint8_t> b, std::size_t o) {
+std::uint16_t rd16(pple::span<const std::uint8_t> b, std::size_t o) {
     return static_cast<std::uint16_t>(b[o] | (b[o + 1] << 8));
 }
-std::uint32_t rd32(std::span<const std::uint8_t> b, std::size_t o) {
+std::uint32_t rd32(pple::span<const std::uint8_t> b, std::size_t o) {
     return static_cast<std::uint32_t>(b[o]) | (static_cast<std::uint32_t>(b[o + 1]) << 8) |
            (static_cast<std::uint32_t>(b[o + 2]) << 16) | (static_cast<std::uint32_t>(b[o + 3]) << 24);
 }
 
-bool starts_with(std::span<const std::uint8_t> b, std::string_view s) {
+bool starts_with(pple::span<const std::uint8_t> b, std::string_view s) {
     return b.size() >= s.size() && std::memcmp(b.data(), s.data(), s.size()) == 0;
 }
 
-std::string to_hex(std::span<const std::uint8_t> b, std::size_t n) {
+std::string to_hex(pple::span<const std::uint8_t> b, std::size_t n) {
     static constexpr char kDigits[] = "0123456789abcdef";
     std::string out;
     for (std::size_t i = 0; i < std::min(n, b.size()); ++i) {
@@ -88,7 +88,7 @@ std::string type_name(const std::string& type) {
     }
 }
 
-bool spill(const std::string& path, std::span<const std::uint8_t> data) {
+bool spill(const std::string& path, pple::span<const std::uint8_t> data) {
     std::ofstream out(path, std::ios::binary);
     if (!out) return false;
     out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
@@ -126,7 +126,7 @@ std::string human(std::size_t n) {
 }
 
 // Names the payload from its leading bytes, so extraction results are self-checking.
-std::string identify(std::span<const std::uint8_t> d) {
+std::string identify(pple::span<const std::uint8_t> d) {
     if (CabArchive::looks_like_cab(d)) return "CAB (MSCF)";
     if (starts_with(d, "\x89PNG\r\n\x1a\n") && d.size() >= 24) {
         const std::uint32_t w = (static_cast<std::uint32_t>(d[16]) << 24) | (d[17] << 16) | (d[18] << 8) | d[19];
@@ -236,8 +236,8 @@ int cmd_list(const std::string& path, const std::string& grep, std::size_t limit
         if (!grep.empty()) {
             std::string hay = r.name;
             std::string needle = grep;
-            std::transform(hay.begin(), hay.end(), hay.begin(), ::tolower);
-            std::transform(needle.begin(), needle.end(), needle.begin(), ::tolower);
+            for (char& c : hay) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            for (char& c : needle) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             if (hay.find(needle) == std::string::npos) continue;
         }
         const auto payload = pe->read(r);
@@ -263,7 +263,7 @@ int cmd_find(const std::vector<std::string>& files, const std::string& needle, s
         utf16.push_back(0);
     }
 
-    const auto context = [](std::span<const std::uint8_t> d, std::size_t off, std::size_t width) {
+    const auto context = [](pple::span<const std::uint8_t> d, std::size_t off, std::size_t width) {
         std::string out;
         for (std::size_t i = off; i < d.size() && out.size() < 72; i += width) {
             const unsigned char c = d[i];
@@ -963,7 +963,7 @@ const char* wma_codec_name(unsigned tag) {
     }
 }
 
-bool asf_parse(std::span<const std::uint8_t> d, AsfInfo& out) {
+bool asf_parse(pple::span<const std::uint8_t> d, AsfInfo& out) {
     out = AsfInfo{};
     static const unsigned char kHeader[16] = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
                                               0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
@@ -1289,8 +1289,8 @@ int cmd_strings(const std::string& path, int want_id, const std::string& grep, s
         const std::string utf8 = pple::utf8_from_utf16(text);
         if (!grep.empty()) {
             std::string hay = utf8, needle = grep;
-            std::transform(hay.begin(), hay.end(), hay.begin(), ::tolower);
-            std::transform(needle.begin(), needle.end(), needle.begin(), ::tolower);
+            for (char& _c : hay) _c = static_cast<char>(std::tolower(static_cast<unsigned char>(_c)));
+            for (char& _c : needle) _c = static_cast<char>(std::tolower(static_cast<unsigned char>(_c)));
             if (hay.find(needle) == std::string::npos) continue;
         }
         ++matched;
@@ -1491,7 +1491,7 @@ int cmd_extract(const std::string& path, const std::string& name, const std::str
     std::printf("  head     : %s\n", to_hex(payload, 16).c_str());
     std::printf("  identify : %s\n", identify(payload).c_str());
 
-    std::span<const std::uint8_t> write_span = payload;
+    pple::span<const std::uint8_t> write_span = payload;
     std::vector<std::uint8_t> inflated;
     if (!keep_container && CabArchive::looks_like_cab(payload)) {
         std::string cab_error;
@@ -1536,7 +1536,7 @@ int cmd_rgmh(const std::string& path) {
         std::fprintf(stderr, "cannot read %s\n", path.c_str());
         return 1;
     }
-    const std::span<const std::uint8_t> d(data);
+    const pple::span<const std::uint8_t> d(data);
     if (!starts_with(d, "RGMH")) {
         std::fprintf(stderr, "%s does not start with RGMH\n", path.c_str());
         return 1;

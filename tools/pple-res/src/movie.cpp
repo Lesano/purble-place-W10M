@@ -1,6 +1,7 @@
-#include "pple/movie.hpp"
+﻿#include "pple/movie.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 
 #include "pple/xml.hpp"
@@ -73,7 +74,7 @@ float sample(const MoviePart& part, int frame, bool MovieKey::*has, float MovieK
 
 }  // namespace
 
-bool movie_load(std::span<const std::uint8_t> data,
+bool movie_load(pple::span<const std::uint8_t> data,
                 const std::function<bool(const std::string&, std::vector<std::uint8_t>&)>& fetch,
                 Movie& movie, std::string& error) {
     movie = Movie{};

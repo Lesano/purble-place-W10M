@@ -1,4 +1,4 @@
-// The portable half of the audio module: a decoded PcmAudio written as — and read back from — a
+﻿// The portable half of the audio module: a decoded PcmAudio written as — and read back from — a
 // plain RIFF/WAVE file, so a decode can be checked by ear.
 //
 // It lives here rather than in wma.cpp because that file is the Windows-only Media Foundation
@@ -49,7 +49,7 @@ bool wav_write(const std::string& path, const PcmAudio& audio) {
 // The reader for the same format.  It exists for the browser build: Media Foundation is Windows
 // only, so the web page is given a WAV pack of the shipped effects (`pple-res audio-pack`) and
 // plays that instead of decoding WMA.
-bool wav_read(std::span<const std::uint8_t> data, PcmAudio& out, std::string& error) {
+bool wav_read(pple::span<const std::uint8_t> data, PcmAudio& out, std::string& error) {
     const auto rd16 = [&](std::size_t at) {
         return static_cast<std::uint16_t>(data[at] | (static_cast<std::uint16_t>(data[at + 1]) << 8));
     };

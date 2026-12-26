@@ -2,6 +2,7 @@
 #include "pple/mui.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 
 namespace pple {
@@ -295,7 +296,7 @@ std::string localized_default(const std::string& value) {
     return text;
 }
 
-bool node_definition_load(std::span<const std::uint8_t> data, SceneItem& item, std::string& error,
+bool node_definition_load(pple::span<const std::uint8_t> data, SceneItem& item, std::string& error,
                           int state) {
     XmlNode root;
     if (!xml_parse(data, root, error)) return false;
@@ -332,7 +333,7 @@ bool node_definition_load(std::span<const std::uint8_t> data, SceneItem& item, s
     return true;
 }
 
-bool scene_load(std::span<const std::uint8_t> data,
+bool scene_load(pple::span<const std::uint8_t> data,
                 const std::function<bool(const std::string&, std::vector<std::uint8_t>&)>& fetch,
                 Scene& scene, std::string& error) {
     XmlNode root;

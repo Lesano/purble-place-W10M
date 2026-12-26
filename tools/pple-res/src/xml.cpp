@@ -1,6 +1,7 @@
-#include "pple/xml.hpp"
+﻿#include "pple/xml.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 
@@ -217,7 +218,7 @@ struct Parser {
 
 }  // namespace
 
-std::string xml_to_utf8(std::span<const std::uint8_t> data) {
+std::string xml_to_utf8(pple::span<const std::uint8_t> data) {
     if (data.size() >= 2 && data[0] == 0xFF && data[1] == 0xFE) {
         std::string out;
         for (std::size_t i = 2; i + 1 < data.size(); i += 2)
@@ -235,7 +236,7 @@ std::string xml_to_utf8(std::span<const std::uint8_t> data) {
     return std::string(reinterpret_cast<const char*>(data.data() + begin), data.size() - begin);
 }
 
-bool xml_parse(std::span<const std::uint8_t> data, XmlNode& root, std::string& error) {
+bool xml_parse(pple::span<const std::uint8_t> data, XmlNode& root, std::string& error) {
     const std::string text = xml_to_utf8(data);
     Parser parser(text);
     parser.skip_misc();

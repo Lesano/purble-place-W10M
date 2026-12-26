@@ -1,4 +1,4 @@
-// Microsoft Cabinet (MSCF) reader, limited to what these resource DLLs use:
+﻿// Microsoft Cabinet (MSCF) reader, limited to what these resource DLLs use:
 // one folder, one file, MSZIP compression.
 //
 // The MSZIP segment inside each CFDATA block is a raw DEFLATE stream prefixed with
@@ -8,7 +8,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
+#include "pple/span.hpp"
 #include <string>
 #include <vector>
 
@@ -38,16 +38,16 @@ struct CabBlock {
 
 class CabArchive {
 public:
-    static bool looks_like_cab(std::span<const std::uint8_t> data);
-    static std::optional<CabArchive> parse(std::span<const std::uint8_t> data, std::string& error);
+    static bool looks_like_cab(pple::span<const std::uint8_t> data);
+    static std::optional<CabArchive> parse(pple::span<const std::uint8_t> data, std::string& error);
 
     // Inflates every CFDATA block of `folder_index`, carrying the DEFLATE history
     // across blocks.  Verifies each block against its declared cbUncomp.
-    bool extract_folder(std::span<const std::uint8_t> data, std::uint16_t folder_index,
+    bool extract_folder(pple::span<const std::uint8_t> data, std::uint16_t folder_index,
                         std::vector<std::uint8_t>& out, std::string& error, std::size_t* block_errors = nullptr) const;
 
     // Convenience for the 1 folder / 1 file archives used here.
-    bool extract_single(std::span<const std::uint8_t> data, std::vector<std::uint8_t>& out,
+    bool extract_single(pple::span<const std::uint8_t> data, std::vector<std::uint8_t>& out,
                         std::string& error) const;
 
     std::uint32_t cabinet_size = 0;

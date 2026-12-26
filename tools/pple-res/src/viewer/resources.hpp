@@ -1,5 +1,9 @@
-#pragma once
+﻿#pragma once
 
+#ifdef PPLE_USE_SDL2
+// Windows 10 Mobile / UWP ARM32: SDL2 + a thin SDL3 API shim (sdl2_compat.hpp).
+#include "sdl2_compat.hpp"
+#else
 #include <SDL3/SDL.h>
 // The desktop viewer decodes the shipped .jpg sheets with SDL3_image; the web build has no
 // SDL3_image and decodes them with Emscripten's libjpeg port instead (viewer/jpeg.cpp).
@@ -7,6 +11,7 @@
 #include <SDL3_image/SDL_image.h>
 #endif
 #include <SDL3_ttf/SDL_ttf.h>
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -139,13 +144,13 @@ namespace pple::viewer {
 
 std::string lower(std::string s);
 const char* kind_name(Kind k);
-Kind classify(std::span<const std::uint8_t> d);
+Kind classify(pple::span<const std::uint8_t> d);
 bool surface_to_rgba(SDL_Surface* surface, Decoded& out);
-Decoded decode_payload(std::span<const std::uint8_t> payload, Kind kind);
+Decoded decode_payload(pple::span<const std::uint8_t> payload, Kind kind);
 #ifndef PPLE_HAVE_SDL_IMAGE
 // The web build's JPEG decoder (viewer/jpeg.cpp), used where the desktop build calls
 // IMG_Load_IO.  It fills rgba/width/height and reports failures through out.note.
-bool jpeg_decode_rgba(std::span<const std::uint8_t> data, Decoded& out);
+bool jpeg_decode_rgba(pple::span<const std::uint8_t> data, Decoded& out);
 #endif
 std::vector<std::uint8_t> slurp_file(const std::string& path);
 bool write_file(const std::string& path, const std::vector<std::uint8_t>& bytes);

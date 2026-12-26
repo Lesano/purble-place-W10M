@@ -1,4 +1,4 @@
-#include "pple/sha256.hpp"
+﻿#include "pple/sha256.hpp"
 
 #include <array>
 #include <cstdio>
@@ -21,7 +21,7 @@ constexpr std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (
 
 }  // namespace
 
-std::string sha256_hex(std::span<const std::uint8_t> data) {
+std::string sha256_hex(pple::span<const std::uint8_t> data) {
     std::array<std::uint32_t, 8> h{0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au,
                                    0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u};
 

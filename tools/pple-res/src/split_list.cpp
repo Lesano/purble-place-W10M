@@ -1,4 +1,4 @@
-#include "pple/split_list.hpp"
+﻿#include "pple/split_list.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -17,7 +17,7 @@ std::string lower(std::string s) {
 
 }  // namespace
 
-bool split_list_parse(std::span<const std::uint8_t> data, std::vector<SplitSheet>& out,
+bool split_list_parse(pple::span<const std::uint8_t> data, std::vector<SplitSheet>& out,
                       std::string& error) {
     out.clear();
     XmlNode root;
