@@ -60,7 +60,7 @@ Install the package:
 
 ```powershell
 WinAppDeployCmd.exe install `
-    -file ".\PurblePlaceReconstruction_1.1.1.1_arm.appx" `
+    -file ".\\PurblePlaceReconstruction_1.1.1.1_arm.appx" `
     -ip PHONE_IP
 ```
 
@@ -160,10 +160,10 @@ The executable is created at `build/host-ninja/pple-res.exe`.
 The phone build uses WAV files so it does not need to decode the original WMA resources on-device.
 
 ```powershell
-.\build\host-ninja\pple-res.exe audio-pack `
-    ".\Purble Place\PurblePlace.dll" `
-    ".\Purble Place\CardGames.dll" `
-    --out .\build\audio
+.\\build\\host-ninja\\pple-res.exe audio-pack `
+    ".\\Purble Place\\PurblePlace.dll" `
+    ".\\Purble Place\\CardGames.dll" `
+    --out .\\build\\audio
 ```
 
 The generated files are placed in `build/audio/`.
@@ -175,13 +175,13 @@ The root-level `build-uwp-arm.ps1` script configures the ARM cross-compiler, bui
 Build a release with an explicit four-part version:
 
 ```powershell
-.\build-uwp-arm.ps1 -Version "1.1.1.1"
+.\\build-uwp-arm.ps1 -Version "1.1.1.1"
 ```
 
 For a clean rebuild:
 
 ```powershell
-.\build-uwp-arm.ps1 -Clean -Version "1.1.1.1"
+.\\build-uwp-arm.ps1 -Clean -Version "1.1.1.1"
 ```
 
 The script expects Visual Studio 2017, CMake, Ninja, the Windows 10 SDK, the SDL2 dependencies, the game resources and the generated WAV pack to be available.
@@ -204,7 +204,7 @@ The default development-certificate password in the scripts is `PurbleDev123`. F
 If you prefer to run CMake manually, initialize the Visual Studio 2017 ARM cross-compilation environment:
 
 ```bat
-call "%VS150COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64_arm
+call "%VS150COMNTOOLS%..\\..\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64_arm
 ```
 
 Then configure and compile:
@@ -240,6 +240,16 @@ This is an active reconstruction and some parts may not yet behave exactly like 
 - Behaviour and performance may vary between Windows 10 Mobile devices.
 
 Bug reports with device model, Windows 10 Mobile build and reproduction steps are welcome.
+
+## AI Usage & Disclosure
+
+This project uses Artificial Intelligence (AI) tools as part of its development process. AI-assisted tools may be used for programming, debugging, code review, documentation, research and development support.
+
+AI is one of the tools used in this project, alongside human development, testing and decision-making.
+
+**If you are uncomfortable with the use of AI in this project, please feel free not to use it.**
+
+By using this project, you acknowledge that AI-assisted tools may have contributed to parts of its development.
 
 ## Project structure
 
