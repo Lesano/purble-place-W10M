@@ -1,5 +1,8 @@
 #include "app.hpp"
 #include <cctype>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
 
 namespace pple::viewer {
 
@@ -313,6 +316,25 @@ void App::draw_result_panel() {
 
 // ConcentrationGame::NewGame (0x100081E4C): a fresh round at a difficulty, optionally with the
 // Professor's entrance and his two intro bubbles.
+void App::init_round_seeds() {
+    random_rounds = random_rounds || (shot_path.empty() && script_click_spec.empty() && !pairs_solve &&
+                    !cakes_solve_hook && bench_frames == 0 && bench_build == 0);
+    if (!random_rounds) return;
+    const auto clock = static_cast<std::uint64_t>(std::time(nullptr));
+    const auto ticks = static_cast<std::uint64_t>(SDL_GetPerformanceCounter());
+    std::seed_seq seeds{static_cast<std::uint32_t>(clock), static_cast<std::uint32_t>(ticks),
+                        static_cast<std::uint32_t>(ticks >> 32)};
+    round_rng.seed(seeds);
+    seed_for_pairs = round_rng();
+    shop_seed = round_rng();
+    std::srand(round_rng());  // Comfy Cakes' orders
+}
+
+void App::next_round_seed(unsigned& seed, bool advance_fixed) {
+    if (random_rounds) seed = round_rng();
+    else if (advance_fixed) ++seed;
+}
+
 void App::start_game(const std::string& difficulty, bool intro) {
     picker_choice = difficulty;
     hide_tip();

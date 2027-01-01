@@ -1,0 +1,6 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-rtlsupport-l1-2-0.dll
+EXPORTS
+    RtlLookupFunctionEntry
+    RtlPcToFileHeader
+    RtlUnwindEx

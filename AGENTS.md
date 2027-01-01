@@ -1,5 +1,9 @@
 # Purble Place reconstruction — instructions for every round
 
+## Current target: Windows Phone 8.1
+
+This repository builds **only** the Windows Phone 8.1 (ARM) app. Build with `build-wp81-arm.ps1` (see `README.md`); how the port works is in `tools/wp81/README.md`. The package is unsigned on purpose, and its name, publisher and product id must not change, or updates stop working. Check graphics and sound with the PC test viewer (`PPLE_BUILD_HOST_VIEW`) before sending a package to the phone. The desktop (MinGW, SDL3) build commands and machine paths below describe the original reconstruction; keep them for its evidence, not as build steps for this port.
+
 ## Scope and working rules
 
 - Reconstruct the **main menu, Purble Pairs and Comfy Cakes**. Purble Shop is not started; its menu hot-spot is drawn and says so when clicked. Do not start it unless the user changes the scope again.

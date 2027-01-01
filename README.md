@@ -1,245 +1,84 @@
-# Purble Place Reconstruction — Windows 10 Mobile
+# Purble Place Reconstruction — Windows Phone 8.1
 
-An ARM32 / UWP port of the [Purble Place reconstruction](https://github.com/Areshkew/purble-place-decomp), adapted to run on Windows 10 Mobile devices.
+A port of the [Purble Place reconstruction](https://github.com/Areshkew/purble-place-decomp) to Windows Phone 8.1 (ARM). It includes the main menu and the three games: Purble Pairs, Comfy Cakes and Purble Shop.
 
-The project uses SDL2 with the WinRT backend and packages the game as a sideloadable AppX.
+> **Status: experimental.** It installs, starts and plays on a real Windows Phone 8.1 device. Some animation, graphics and sound bugs remain.
 
-> **Current release: 1.1.1.1**
->
-> **Status: Experimental.** The application builds, installs and runs on real Windows 10 Mobile hardware. Rendering, audio, touch controls and the games are being improved continuously; some animation, graphics and sound issues may remain.
+![Main menu](docs/screenshots/menu.png)
 
-**Tested device:** Nokia Lumia 950 XL — Windows 10 Mobile 1709 (build 10.0.15254.490).
+The original game files are **not included**. You need your own copy of Purble Place.
 
-This repository currently targets **Windows 10 Mobile only**. Windows Phone 8.1 support is not included in this release.
+## Building
 
----
+You build on a Windows 10 or 11 PC (64-bit). You do **not** need the Windows Phone 8.1 SDK.
 
-## Features
+### 1. Install the tools
 
-- Windows 10 Mobile ARM32 / UWP application.
-- SDL2 rendering through the WinRT backend.
-- SDL2, SDL2_image and SDL2_ttf ARM32 runtime libraries.
-- WAV audio pack generated from the original game's WMA resources.
-- Noto Sans font integration.
-- Landscape-oriented game presentation.
-- Automated ARM32 build, AppX packaging and signing scripts.
-- Development certificate generation for sideloading.
+- **Visual Studio 2017** (Community is enough) with *Desktop development with C++*, *Universal Windows Platform development* and the **VC++ 2017 v141 ARM** build tools.
+- **Windows 10 SDK 10.0.15063** and **10.0.19041**, from the Visual Studio installer or Microsoft's SDK archive.
+- **CMake** 3.20 or later and **Ninja**, both on `PATH`.
 
-## Downloads
+### 2. Add the game files
 
-Download the latest AppX package from the repository's [GitHub Releases](https://github.com/Lesano/purble-place-W10M/releases).
-
-The release package is intended for **Windows 10 Mobile ARM32**. You will also need the matching public development certificate (.cer) provided with the release.
-
-## Installation
-
-1. Download the `.appx` package and its matching `.cer` certificate from the release.
-2. Transfer the certificate to your Windows 10 Mobile device and install/trust it.
-3. Deploy the AppX using Windows Device Portal or `WinAppDeployCmd`.
-4. Launch **Purble Place** from the app list.
-
-The certificate used to trust the package must match the certificate used to sign that AppX. Installing the certificate on your PC does not install it on the phone.
-
-### Windows Device Portal
-
-1. Enable Developer Mode and Device Portal on the phone.
-2. Connect the phone and PC to the same network.
-3. Open the phone's Windows Device Portal in a browser.
-4. Install/trust the matching certificate if required by the device.
-5. Open **Apps → Deploy**, select the AppX package and deploy it.
-
-### WinAppDeployCmd
-
-List connected devices:
-
-```powershell
-WinAppDeployCmd.exe devices
-```
-
-Install the package:
-
-```powershell
-WinAppDeployCmd.exe install `
-    -file ".\\PurblePlaceReconstruction_1.1.1.1_arm.appx" `
-    -ip PHONE_IP
-```
-
-Replace `PHONE_IP` with the phone's IP address. Use the actual AppX filename if you are installing a different release.
-
----
-
-## Building from source
-
-### Requirements
-
-- Windows 10 or Windows 11 (64-bit).
-- Visual Studio 2017 with the Desktop development with C++ and Universal Windows Platform workloads.
-- MSVC v141 ARM build tools.
-- Windows 10 SDK 10.0.19041.0.
-- CMake and Ninja.
-- PowerShell.
-- The original game resource files (not included in this repository).
-
-The Windows SDK installation must include `MakeAppx.exe` and `SignTool.exe`.
-
-### SDL2 dependencies
-
-The repository uses precompiled ARM32/UWP versions of:
-
-| Library | Purpose |
-| --- | --- |
-| SDL2 | Multimedia and rendering |
-| SDL2_image | Image loading |
-| SDL2_ttf | TrueType font rendering |
-
-Expected directory layout:
-
-```text
-tools/third_party/
-├── SDL2-uwp-arm/
-│   ├── bin/SDL2.dll
-│   ├── include/SDL2/
-│   └── lib/SDL2.lib
-├── SDL2_image-uwp-arm/
-│   ├── bin/SDL2_image.dll
-│   ├── include/SDL2/
-│   └── lib/SDL2_image.lib
-└── SDL2_ttf-uwp-arm/
-    ├── bin/SDL2_ttf.dll
-    ├── include/SDL2/
-    └── lib/SDL2_ttf.lib
-```
-
-These dependencies are already built for 32-bit ARM; you do not need to compile SDL2 yourself.
-
-### Original game resources
-
-The original game files are **not included**. Provide your own legally obtained copy and place the required files in `Purble Place/` at the repository root:
+Copy these from your Purble Place installation into a folder named `Purble Place` at the root of this repository:
 
 ```text
 Purble Place/
 ├── PurblePlace.dll
 ├── PurblePlace2.dll
 ├── CardGames.dll
-├── en-US/
-│   └── PurblePlace.exe.mui
-└── fr-FR/
-    └── PurblePlace.exe.mui   (optional)
+└── en-US/
+    └── PurblePlace.exe.mui
 ```
 
-Do not commit these proprietary files or redistribute them with your source-code changes.
+Git ignores this folder. Do not commit or redistribute its contents, nor packages that contain them.
 
-### 1. Clone the repository
+### 3. Build
+
+In PowerShell, at the root of the repository:
 
 ```powershell
-git clone https://github.com/Lesano/purble-place-W10M.git
-cd purble-place-W10M
+.\build-wp81-arm.ps1 -Version "1.2.0.6"
 ```
 
-Add your original game resources to the `Purble Place` directory.
+If Windows blocks the script, run `Set-ExecutionPolicy -Scope Process Bypass` first.
 
-### 2. Build the host resource tool
-
-Open an x64 Visual Studio 2017 developer environment and run:
-
-```powershell
-cmake -S tools/pple-res -B build/host-ninja -G Ninja `
-    -DCMAKE_BUILD_TYPE=Release `
-    -DCMAKE_CXX_STANDARD=17 `
-    -DPPLE_BUILD_VIEW=OFF `
-    -DBUILD_TESTING=OFF `
-    -DPPLE_USE_MEDIA_FOUNDATION=ON
-
-cmake --build build/host-ninja --target pple-res
-```
-
-The executable is created at `build/host-ninja/pple-res.exe`.
-
-### 3. Generate the WAV audio pack
-
-The phone build uses WAV files so it does not need to decode the original WMA resources on-device.
-
-```powershell
-.\\build\\host-ninja\\pple-res.exe audio-pack `
-    ".\\Purble Place\\PurblePlace.dll" `
-    ".\\Purble Place\\CardGames.dll" `
-    --out .\\build\\audio
-```
-
-The generated files are placed in `build/audio/`.
-
-### 4. Build, package and sign the ARM32 AppX
-
-The root-level `build-uwp-arm.ps1` script configures the ARM cross-compiler, builds the application, creates a development certificate if one does not already exist, then packages and signs the AppX.
-
-Build a release with an explicit four-part version:
-
-```powershell
-.\\build-uwp-arm.ps1 -Version "1.1.1.1"
-```
-
-For a clean rebuild:
-
-```powershell
-.\\build-uwp-arm.ps1 -Clean -Version "1.1.1.1"
-```
-
-The script expects Visual Studio 2017, CMake, Ninja, the Windows 10 SDK, the SDL2 dependencies, the game resources and the generated WAV pack to be available.
-
-The output is written to:
+The first run also downloads the SDL2 sources from libsdl.org and converts the game's sounds to WAV; later runs only rebuild what changed. The package is written to:
 
 ```text
-build/pple-uwp-arm/uwp-package/
-├── PurblePlaceReconstruction_1.1.1.1_arm.appx
-├── uwp-dev.cer
-└── uwp-dev.pfx
+build\wp81\package\PurblePlaceWP81_1.2.0.6_arm.appx
 ```
 
-The exact AppX filename follows the version supplied to the build script. Keep `uwp-dev.pfx` private: it contains the signing key and must never be committed or published. The public `.cer` is the certificate to distribute alongside a sideloaded package.
+Raise the version each time you want to update an installed copy.
 
-The default development-certificate password in the scripts is `PurbleDev123`. For anything beyond local development, change the password and protect the private PFX.
+## Installing on the phone
 
-### Manual build (advanced)
+Windows Phone 8.1 refuses self-signed packages, so this one is unsigned and needs an **interop-unlocked** phone with [CMD Injector WP8](https://github.com/fadilfadz01/CMD.Injector_WP8):
 
-If you prefer to run CMake manually, initialize the Visual Studio 2017 ARM cross-compilation environment:
+1. Copy the `.appx` to the phone.
+2. In CMD Injector, open **PacMan** and choose the file with **Browse**.
+3. Leave **Deployment option** on **Deployment Mode**.
+4. Choose **Install** the first time, or **Update** over an older version, and confirm.
+
+## Testing on the PC
+
+The same viewer and SDL2 layer can be built for the PC, which is quicker than trying each change on the phone. From an x64 Visual Studio 2017 developer prompt, after the first phone build:
 
 ```bat
-call "%VS150COMNTOOLS%..\\..\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64_arm
+cmake -S tools/pple-res -B build/pc -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_STANDARD=17 -DPPLE_BUILD_HOST_VIEW=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build build/pc
+ctest --test-dir build/pc
+
+build\pc\pple-view.exe "Purble Place\PurblePlace.dll" "Purble Place\PurblePlace2.dll" "Purble Place\CardGames.dll" --menu --mui "Purble Place\en-US\PurblePlace.exe.mui" --audio-dir build\audio --font fonts\NotoSans-Regular.ttf --width 800 --height 480
 ```
-
-Then configure and compile:
-
-```powershell
-cmake -S tools/pple-res -B build/pple-uwp-arm -G Ninja `
-    -DCMAKE_SYSTEM_NAME=WindowsStore `
-    -DCMAKE_SYSTEM_VERSION=10.0.19041.0 `
-    -DCMAKE_CXX_COMPILER=cl `
-    -DCMAKE_CXX_STANDARD=17 `
-    -DCMAKE_BUILD_TYPE=Release `
-    -DPPLE_BUILD_VIEW=ON `
-    -DBUILD_TESTING=OFF `
-    -DPPLE_USE_MEDIA_FOUNDATION=OFF `
-    -DPPLE_SDL2_ROOT="$PWD/tools/third_party/SDL2-uwp-arm" `
-    -DPPLE_SDL2_IMAGE_ROOT="$PWD/tools/third_party/SDL2_image-uwp-arm" `
-    -DPPLE_SDL2_TTF_ROOT="$PWD/tools/third_party/SDL2_ttf-uwp-arm"
-
-cmake --build build/pple-uwp-arm --target pple-view
-```
-
-To package manually, see `tools/pple-res/uwp/package-uwp.ps1`. The package script accepts `-Version`, `-Pfx` and `-PfxPassword` parameters.
-
----
 
 ## Known issues
 
-This is an active reconstruction and some parts may not yet behave exactly like the original game.
-
+- Some sprites and animations still differ from the original, mostly in Comfy Cakes.
 - Some sound effects may be missing or inconsistent.
-- Some sprites and animations still need rendering fixes.
-- Comfy Cakes may show visual artefacts during certain cake and conveyor animations.
-- Behaviour and performance may vary between Windows 10 Mobile devices.
+- Phones with 512 MB of memory are untested.
 
-Bug reports with device model, Windows 10 Mobile build and reproduction steps are welcome.
+Bug reports are welcome: say which phone, which game and what you did. If touches land in the wrong place, build with `-TouchTest` and attach a screenshot.
 
 ## AI Usage & Disclosure
 
@@ -254,18 +93,17 @@ By using this project, you acknowledge that AI-assisted tools may have contribut
 ## Project structure
 
 ```text
-purble-place-W10M/
-├── build-uwp-arm.ps1       # Automated ARM32 build and packaging
+├── build-wp81-arm.ps1   # The whole build: SDL, sounds, app and package
 ├── tools/
-│   └── pple-res/
-│       ├── src/
-│       └── uwp/            # AppX packaging and certificate scripts
-├── tools/third_party/      # SDL2 ARM32 dependencies
+│   ├── fetch-sdl.ps1    # Downloads the SDL2 sources
+│   ├── wp81/            # Phone build and packaging (how it works: tools/wp81/README.md)
+│   ├── sdl2-static/     # SDL2_image, SDL2_ttf and their libraries
+│   ├── pple-res/        # The game: resource reading, rules and viewer
+│   └── third_party/     # Downloaded sources; not tracked
 ├── fonts/
-│   └── NotoSans-Regular.ttf
-├── Purble Place/           # Local game resources; not tracked
-├── build/                  # Generated files; not tracked
-└── README.md
+├── docs/screenshots/
+├── Purble Place/        # Your game files; not tracked
+└── build/               # Generated files; not tracked
 ```
 
 ## Credits

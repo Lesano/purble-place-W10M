@@ -1,5 +1,6 @@
 #pragma once
 #include "types.hpp"
+#include <random>
 #include "cakes_tools.hpp"
 #include "cakes_transport.hpp"
 #include "cakes_clock.hpp"
@@ -318,7 +319,7 @@ private:
     std::string pairs_click;
     std::string shot_path;
     // Empty means "pick a sensible default": the explicit --font path wins, then the bundled
-    // Noto Sans (carried for the web build, and safe to ship with a UWP package), then common
+    // Noto Sans (carried for the web build, and safe to ship with the phone package), then common
     // system fonts.  This keeps the desktop default working without hard-requiring a Windows path.
     std::string font_path;
     // The browser build's sound pack directory (--audio-dir): the WAV pack `pple-res audio-pack`
@@ -331,6 +332,13 @@ private:
     int state = 0;
     float anchor_x = 0.0f, anchor_y = 0.0f;
     unsigned seed_for_pairs = 20261005u;
+    // Every round a player starts is dealt from the clock; captures, scripts and the solve and
+    // benchmark hooks keep the fixed seeds so that their output can be compared.
+    bool random_rounds = false;  // --random-rounds forces it for a capture
+    bool shop_seed_given = false;
+    std::mt19937 round_rng;
+    void init_round_seeds();
+    void next_round_seed(unsigned& seed, bool advance_fixed = true);
     bool pairs_reveal = false;
     bool list_only = false, include_all = false;
     bool menu_mode = false;
@@ -377,6 +385,7 @@ private:
     bool offscreen = false;
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
+    bool renderer_vsync = false;  // Present waits for the display, so the loop does not sleep
     TTF_Font* font = nullptr;
     Decoded current;
     SDL_Texture* texture = nullptr;

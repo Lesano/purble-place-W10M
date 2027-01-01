@@ -1,0 +1,5 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-sysinfo-l1-2-0.dll
+EXPORTS
+    GetSystemTimeAsFileTime
+    GetTickCount64

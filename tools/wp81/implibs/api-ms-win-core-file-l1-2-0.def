@@ -1,0 +1,17 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-file-l1-2-0.dll
+EXPORTS
+    CreateDirectoryW
+    CreateFileW
+    DeleteFileW
+    FindClose
+    FindFirstFileExA
+    FindFirstFileExW
+    FindNextFileA
+    FindNextFileW
+    FlushFileBuffers
+    GetFileType
+    ReadFile
+    SetEndOfFile
+    SetFilePointerEx
+    WriteFile

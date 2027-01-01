@@ -1,0 +1,28 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-synch-l1-2-0.dll
+EXPORTS
+    AcquireSRWLockExclusive
+    CreateEventExW
+    CreateEventW
+    CreateSemaphoreExW
+    DeleteCriticalSection
+    EnterCriticalSection
+    InitOnceExecuteOnce
+    InitializeConditionVariable
+    InitializeCriticalSectionAndSpinCount
+    InitializeCriticalSectionEx
+    InitializeSRWLock
+    LeaveCriticalSection
+    ReleaseSRWLockExclusive
+    ReleaseSemaphore
+    SetEvent
+    Sleep
+    SleepConditionVariableCS
+    SleepConditionVariableSRW
+    TryAcquireSRWLockExclusive
+    TryEnterCriticalSection
+    WaitForMultipleObjectsEx
+    WaitForSingleObject
+    WaitForSingleObjectEx
+    WakeAllConditionVariable
+    WakeConditionVariable

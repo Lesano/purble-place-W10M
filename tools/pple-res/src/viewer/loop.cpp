@@ -193,7 +193,7 @@ bool App::frame_step() {
                 const SDL_Keycode key = event.key.key;
 #endif
 #ifdef PPLE_USE_SDL2
-                // On Windows 10 Mobile the hardware Back button emits AC_BACK; treat it like ESC.
+                // The phone's hardware Back button emits AC_BACK; treat it like ESC.
                 if (key == SDLK_ESCAPE || key == SDLK_Q || key == SDLK_AC_BACK) {
 #else
                 if (key == SDLK_ESCAPE || key == SDLK_Q) {
@@ -235,11 +235,11 @@ bool App::frame_step() {
                     // when 1/2/3 was pressed.
                     const int difficulty = key == SDLK_1 ? 0 : key == SDLK_2 ? 1 :
                                            key == SDLK_3 ? 2 : shop_difficulty;
-                    if (key == SDLK_R || key == SDLK_N) ++shop_seed;
+                    if (key == SDLK_R || key == SDLK_N) next_round_seed(shop_seed);
                     start_shop(difficulty);
                 } else
                 if ((key == SDLK_R || key == SDLK_N) && pairs_ready) {
-                    ++seed_for_pairs;
+                    next_round_seed(seed_for_pairs);
                     start_game(picker_choice, true);
                 } else
                 if (!movie_xml.empty() && (key == SDLK_RIGHT || key == SDLK_LEFT || key == SDLK_PAGEDOWN || key == SDLK_PAGEUP)) {
@@ -330,7 +330,9 @@ bool App::frame_step() {
         // Purble Pairs runs on the engine's fixed 30 Hz step.
         if (pairs_ready) {
             const Uint64 now = SDL_GetTicks();
-            const float elapsed = static_cast<float>(now - loop.last_tick) / 1000.0f;
+            // A phone freezes the whole process while another app is in front.  Without the cap
+            // the first frame back would play all that time at once and run the level's clock out.
+            const float elapsed = std::min(static_cast<float>(now - loop.last_tick) / 1000.0f, 0.25f);
             loop.last_tick = now;
             loop.pairs_accumulator += elapsed;
             bool ticked = false;
@@ -612,9 +614,20 @@ bool App::frame_step() {
             // The menu's clouds only belong on the menu screen; the chooser and the board have
             // no cloud slot.
             const bool clouds_here = picker_screen ? false : screen == Screen::Menu;
+            // The game screens are exactly 800x496, and the engine's window cuts off whatever
+            // leaves them: clouds, belts and falling boxes must not show on the side bars of a
+            // wider display.
+            const bool game_screen = screen != Screen::Other;
+            if (game_screen) {
+                const SDL_Rect clip{static_cast<int>(std::floor(ox)), static_cast<int>(std::floor(oy)),
+                                    static_cast<int>(std::ceil(base_w * s)),
+                                    static_cast<int>(std::ceil(base_h * s))};
+                SDL_SetRenderClipRect(renderer, &clip);
+            }
             draw_all(base_draws, clouds_here);
             // The tip bubble and the end-of-round panel sit over the live board.
             for (const DrawItem& d : overlay_draws) draw_item(d);
+            if (game_screen) SDL_SetRenderClipRect(renderer, nullptr);
         }
         if (base_draws.empty() && overlay_draws.empty() && texture != nullptr) {
             const SDL_FRect fitted =                fit_rect_within(out_w, out_h - hud_strip, static_cast<int>(src_rect.w),                                static_cast<int>(src_rect.h), integer_scale);
@@ -671,8 +684,17 @@ bool App::frame_step() {
             }
         } else
         {
+#ifdef PPLE_TOUCH_TEST
+            pple::sdl2::DrawTouchTest(window, renderer, font);
+#endif
             SDL_RenderPresent(renderer);
+#ifdef PPLE_USE_SDL2
+            // Present already waits for the display; sleeping on top of it misses every other
+            // refresh on a phone that needs more than half a frame to draw.
+            frame_pause(renderer_vsync ? 0 : 8);
+#else
             frame_pause(8);
+#endif
         }
     }
     return loop.running;

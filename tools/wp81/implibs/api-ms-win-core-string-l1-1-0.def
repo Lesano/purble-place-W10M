@@ -1,0 +1,8 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-string-l1-1-0.dll
+EXPORTS
+    CompareStringEx
+    CompareStringW
+    GetStringTypeW
+    MultiByteToWideChar
+    WideCharToMultiByte

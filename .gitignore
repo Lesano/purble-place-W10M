@@ -1,11 +1,10 @@
-# Build output. The binaries land in build/pple-res/ next to copies of the SDL runtimes.
+# Build output.
 build/
 
 # Local game copy (user-provided). Do not commit game binaries/assets.
 Purble Place/
 
-# Vendored SDL development trees (SDL3, SDL3_image, SDL3_ttf), fetched from the libsdl-org
-# release archives for the viewer only. See tools/pple-res/README.md.
+# SDL2, SDL2_image and SDL2_ttf sources, downloaded by tools/fetch-sdl.ps1.
 tools/third_party/
 
 # Viewer captures and scratch files. The useful ones live in C:\re\traces\cpp\.

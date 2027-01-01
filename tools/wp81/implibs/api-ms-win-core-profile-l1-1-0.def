@@ -1,0 +1,5 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-profile-l1-1-0.dll
+EXPORTS
+    QueryPerformanceCounter
+    QueryPerformanceFrequency

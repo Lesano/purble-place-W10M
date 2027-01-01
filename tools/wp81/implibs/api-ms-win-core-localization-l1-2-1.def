@@ -1,0 +1,15 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-localization-l1-2-1.dll
+EXPORTS
+    EnumSystemLocalesW
+    FormatMessageW
+    GetACP
+    GetCPInfo
+    GetLocaleInfoEx
+    GetLocaleInfoW
+    GetOEMCP
+    GetUserDefaultLCID
+    IsValidCodePage
+    IsValidLocale
+    LCMapStringEx
+    LCMapStringW

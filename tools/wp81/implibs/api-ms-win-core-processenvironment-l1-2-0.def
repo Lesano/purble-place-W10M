@@ -1,0 +1,9 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-processenvironment-l1-2-0.dll
+EXPORTS
+    FreeEnvironmentStringsW
+    GetCommandLineA
+    GetCommandLineW
+    GetEnvironmentStringsW
+    SetEnvironmentVariableA
+    SetEnvironmentVariableW

@@ -1,0 +1,4 @@
+; By name: the SDK library imports ordinal 17, which is not promised to be the same on the phone
+LIBRARY MMDevAPI.dll
+EXPORTS
+    ActivateAudioInterfaceAsync

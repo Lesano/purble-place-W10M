@@ -83,8 +83,8 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
         const std::string chosen = hit->id;
         const int difficulty = chosen == "Beginner" ? 0 : chosen == "Intermediate" ? 1 : 2;
         if (picker_cakes) start_cakes(difficulty);
-        else if (picker_shop) start_shop(difficulty);
-        else start_game(chosen, true);
+        else if (picker_shop) { next_round_seed(shop_seed, false); start_shop(difficulty); }
+        else { next_round_seed(seed_for_pairs, false); start_game(chosen, true); }
         return true;
     }
     // The end-of-round panel stands in for OnWinAnimStop's dialog box, so it is modal: only its
@@ -134,7 +134,7 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
                 // BuildAPurbleGame::OnWinAnimStop's 1086 result: NewGame at the same difficulty,
                 // with a fresh template, variants and hidden face.
                 std::printf("shop: New Game -> a new round\n");
-                ++shop_seed;
+                next_round_seed(shop_seed);
                 start_shop(shop_difficulty);
             } else if (action == "ChangeDifficulty") {
                 std::printf("shop: Change Difficulty -> the chooser\n");
@@ -150,7 +150,7 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
         }
         if (action == "PlayAgain") {
             std::printf("pairs: New Game -> a new %s round\n", picker_choice.c_str());
-            ++seed_for_pairs;
+            next_round_seed(seed_for_pairs);
             start_game(picker_choice, true);
         } else if (action == "ChangeDifficulty") {
             std::printf("pairs: Change Difficulty -> the chooser\n");
@@ -360,6 +360,7 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
             game_to_menu();
         } else if (spot.name == "NewGame") {
             std::printf("pairs: NewGame -> new round\n");
+            next_round_seed(seed_for_pairs, false);
             start_game(picker_choice, true);
         } else if (spot.name == "ExitGame") {
             std::printf("pairs: ExitGame -> main menu\n");

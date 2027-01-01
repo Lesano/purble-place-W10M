@@ -1,0 +1,20 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-processthreads-l1-1-1.dll
+EXPORTS
+    CreateThread
+    ExitProcess
+    FlushProcessWriteBuffers
+    GetCurrentProcess
+    GetCurrentProcessId
+    GetCurrentThread
+    GetCurrentThreadId
+    GetStartupInfoW
+    GetThreadPriority
+    IsProcessorFeaturePresent
+    SetThreadPriority
+    SwitchToThread
+    TerminateProcess
+    TlsAlloc
+    TlsFree
+    TlsGetValue
+    TlsSetValue

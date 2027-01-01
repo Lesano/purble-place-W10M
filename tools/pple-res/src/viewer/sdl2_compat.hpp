@@ -1,8 +1,8 @@
 #pragma once
 
-// SDL3 -> SDL2 compatibility layer for the Windows 10 Mobile / UWP ARM32 build.
+// SDL3 -> SDL2 compatibility layer for the Windows Phone 8.1 build.
 // SDL3 dropped Windows RT/UWP (SDL_platform_defines.h: "Windows RT/UWP is no longer
-// supported in SDL"), so the UWP target links SDL2 + SDL2_ttf (+ SDL2_image when
+// supported in SDL"), so the phone target links SDL2 + SDL2_ttf (+ SDL2_image when
 // available) and translates the small set of SDL3 APIs the viewer uses in
 // sdl2_compat.cpp.  Desktop and web keep SDL3 unchanged and never include this file.
 
@@ -26,11 +26,16 @@ SDL_Renderer* CreateRenderer(SDL_Window* window, const char* driver);
 const char* GetRendererName(SDL_Renderer* renderer);
 bool GetRenderOutputSize(SDL_Renderer* renderer, int* w, int* h);
 bool SetRenderVSync(SDL_Renderer* renderer, int vsync);
+#ifdef PPLE_TOUCH_TEST
+void DrawTouchTest(SDL_Window* window, SDL_Renderer* renderer, ::TTF_Font* font);
+#endif
 bool RenderTexture(SDL_Renderer* renderer, SDL_Texture* texture,
                    const SDL_FRect* src, const SDL_FRect* dst);
 bool RenderTextureRotated(SDL_Renderer* renderer, SDL_Texture* texture,
                           const SDL_FRect* src, const SDL_FRect* dst, double angle,
                           const SDL_FPoint* center, SDL_RendererFlip flip);
+bool RendererHasVSync(SDL_Renderer* renderer);
+bool SetRenderClipRect(SDL_Renderer* renderer, const SDL_Rect* rect);
 bool RenderFillRect(SDL_Renderer* renderer, const SDL_FRect* rect);
 bool GetTextureSize(SDL_Texture* texture, float* w, float* h);
 SDL_Surface* RenderReadPixels(SDL_Renderer* renderer, const SDL_Rect* rect);
@@ -121,6 +126,7 @@ int PushEvent(SDL_Event* event);
 #define SDL_SetRenderVSync ::pple::sdl2::SetRenderVSync
 #define SDL_RenderTexture ::pple::sdl2::RenderTexture
 #define SDL_RenderTextureRotated ::pple::sdl2::RenderTextureRotated
+#define SDL_SetRenderClipRect ::pple::sdl2::SetRenderClipRect
 #define SDL_RenderFillRect ::pple::sdl2::RenderFillRect
 #define SDL_GetTextureSize ::pple::sdl2::GetTextureSize
 #define SDL_RenderReadPixels ::pple::sdl2::RenderReadPixels

@@ -110,12 +110,12 @@ void set_sfx_audio_dir(const std::string& dir) {
 
 // The PCM for one event.  The shipped effects are WMA, and Media Foundation is the only decoder
 // this project can rely on, so the Windows desktop build decodes the resource and the browser /
-// Windows 10 Mobile / no-MF builds read the same event out of the WAV pack instead (see
+// Windows Phone / no-MF builds read the same event out of the WAV pack instead (see
 // web/README.md).  Generate the pack on desktop with `pple-res audio-pack`.  Both paths return
 // false with a reason, and a missing sound is not fatal: the game plays on in silence.
 bool load_audio_pcm(const Bundle& bundle, const Bundle::Slot& slot, const std::string& event,
                     pple::PcmAudio& out, std::string& error) {
-    // Prefer an explicit WAV pack when provided (works on every platform, including UWP/W10M).
+    // Prefer an explicit WAV pack when provided (works on every platform, including the phone).
     // On Emscripten the pack is the only decoder.
 #ifdef __EMSCRIPTEN__
     const bool prefer_pack = true;

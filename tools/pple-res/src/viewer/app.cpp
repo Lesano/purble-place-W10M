@@ -15,6 +15,7 @@ namespace pple::viewer {
         "  --cakes [D]       start a Comfy Cakes round: D = Beginner|Intermediate|Advanced\n"
         "  --cakes-solve     with --cakes, play the whole round out through the click path\n"
         "  --shop [D]        start a Purble Shop round: D = Beginner|Intermediate|Advanced\n"
+        "  --random-rounds   deal from the clock even in a capture or a scripted run\n"
         "  --shop-seed N     the round's template, variants and hidden face (default 1)\n"
         "  --shop-dump       print the room's hot-spots after every build\n"
         "  --shop-guess S    judge a selection per feature: \"c0,c1,c2,c3,c4;...\"\n"
@@ -86,7 +87,11 @@ int App::run(int argc, char** argv) {
             }
         }
         else if (a == "--shop-seed" && i + 1 < args.size())
+        {
             shop_choice_seed = static_cast<unsigned>(std::strtoul(args[++i].c_str(), nullptr, 10));
+            shop_seed_given = true;
+        }
+        else if (a == "--random-rounds") random_rounds = true;
         else if (a == "--shop-dump") shop_dump = true;
         else if (a == "--shop-guess" && i + 1 < args.size()) shop_guess_spec = args[++i];
         else if (a == "--intro") intro_wanted = true;        else if (a == "--no-intro") intro_wanted = false;
@@ -260,6 +265,7 @@ int App::run(int argc, char** argv) {
         return 1;
     }
     offscreen = !shot_path.empty();
+    init_round_seeds();
     SDL_WindowFlags window_flags = offscreen ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE;
 #ifdef __EMSCRIPTEN__
     // The page fits a fixed canvas with CSS. Letting SDL resize its backing store
@@ -282,6 +288,9 @@ int App::run(int argc, char** argv) {
     }
 #ifndef __EMSCRIPTEN__
     SDL_SetRenderVSync(renderer, bench_frames > 0 ? 0 : 1);
+#endif
+#ifdef PPLE_USE_SDL2
+    renderer_vsync = pple::sdl2::RendererHasVSync(renderer);
 #endif
     std::printf("renderer: %s\n", SDL_GetRendererName(renderer));
 
@@ -320,7 +329,7 @@ int App::run(int argc, char** argv) {
             if (!loaded)
                 std::fprintf(stderr, "TTF_OpenFont(%s): %s\n", font_path.c_str(), SDL_GetError());
         } else {
-            // Prefer an explicit/bundled font (works on desktop, web preload and UWP packages),
+            // Prefer an explicit/bundled font (works on desktop, web preload and the phone package),
             // then fall back to common system locations.
             std::vector<std::string> candidates = {
                 "fonts/NotoSans-Regular.ttf",
@@ -375,7 +384,7 @@ int App::run(int argc, char** argv) {
     } else if (shop_mode) {
         // Purble Shop's document is the game screen itself, exactly as the Comfy Cakes one is:
         // BuildAPurbleGame::LoadGameUI followed by NewGame, not a layout to be measured.
-        shop_seed = shop_choice_seed;
+        if (!random_rounds || shop_seed_given) shop_seed = shop_choice_seed;
         start_shop(shop_difficulty_choice);
         // --shop-guess drives the round through the same shop_guess a click reaches.
         if (!shop_guess_spec.empty()) {

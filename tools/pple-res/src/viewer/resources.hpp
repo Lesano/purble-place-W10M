@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #ifdef PPLE_USE_SDL2
-// Windows 10 Mobile / UWP ARM32: SDL2 + a thin SDL3 API shim (sdl2_compat.hpp).
+// Windows Phone 8.1: SDL2 + a thin SDL3 API shim (sdl2_compat.hpp).
 #include "sdl2_compat.hpp"
 #else
 #include <SDL3/SDL.h>

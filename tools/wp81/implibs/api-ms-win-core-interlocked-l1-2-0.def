@@ -1,0 +1,8 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-interlocked-l1-2-0.dll
+EXPORTS
+    InitializeSListHead
+    InterlockedFlushSList
+    InterlockedPopEntrySList
+    InterlockedPushEntrySList
+    QueryDepthSList

@@ -1,0 +1,5 @@
+; Windows Phone 8.1 API set
+LIBRARY api-ms-win-core-datetime-l1-1-1.dll
+EXPORTS
+    GetDateFormatW
+    GetTimeFormatW

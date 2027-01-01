@@ -1,9 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(pple-res LANGUAGES CXX)
 
-# C++20 is the desktop default. For VS 2017 (v141), especially UWP/ARM32 targets, configure with
-# -DCMAKE_CXX_STANDARD=17.
-set(CMAKE_CXX_STANDARD 20 CACHE STRING "C++ standard (use 17 for VS 2017 v141 / Windows 10 Mobile UWP)")
+# C++20 is the desktop default. For VS 2017 (v141) configure with -DCMAKE_CXX_STANDARD=17.
+set(CMAKE_CXX_STANDARD 20 CACHE STRING "C++ standard (use 17 for VS 2017 v141)")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -65,12 +64,11 @@ endif()
 # wav.cpp; wma.cpp is the Windows desktop decoder, wma_stub.cpp the web/portable
 # stand-in, so every target links the same interface either way.
 #
-# For Windows 10 Mobile / UWP, prefer the WAV pack path (--audio-dir) instead of
-# Media Foundation: generate it on desktop with `pple-res audio-pack`.
+# The phone uses the WAV pack path (--audio-dir) instead of Media Foundation: generate it on desktop with `pple-res audio-pack`.
 # ---------------------------------------------------------------------------
 set(PPLE_AUDIO_TARGET "")
 set(_pple_mf_default OFF)
-if(WIN32 AND NOT EMSCRIPTEN AND NOT "${CMAKE_SYSTEM_NAME}" STREQUAL "WindowsStore")
+if(WIN32 AND NOT EMSCRIPTEN)
   set(_pple_mf_default ON)
 endif()
 option(PPLE_USE_MEDIA_FOUNDATION "Decode shipped WMA through Windows Media Foundation (desktop)" ${_pple_mf_default})
@@ -112,17 +110,10 @@ foreach(tool pple-res pple-xml)
 endforeach()
 
 # ---------------------------------------------------------------------------
-# Viewer: Windows 10 Mobile / UWP ARM32 only (SDL2).
-# The native host build is for the pple-res WAV-pack utility; it does not build
-# a desktop game viewer. SDL3 is not used by this fork.
+# Viewer.  The phone app is built by tools/wp81 from the source list below; this
+# project can only build the same viewer for a PC, to test it without a phone.
 # ---------------------------------------------------------------------------
-set(PPLE_SDL2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2-uwp-arm"
-    CACHE PATH "SDL2 development tree for UWP ARM32")
-set(PPLE_SDL2_IMAGE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2_image-uwp-arm"
-    CACHE PATH "SDL2_image development tree for UWP ARM32")
-set(PPLE_SDL2_TTF_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2_ttf-uwp-arm"
-    CACHE PATH "SDL2_ttf development tree for UWP ARM32")
-option(PPLE_BUILD_VIEW "Build the Windows 10 Mobile viewer" ON)
+option(PPLE_BUILD_HOST_VIEW "Build the viewer for this PC, to test the phone code path" OFF)
 
 set(PPLE_VIEW_SOURCES
   src/view_main.cpp
@@ -157,56 +148,42 @@ set(PPLE_VIEW_SOURCES
   src/viewer/overlays.cpp
 )
 
-if(PPLE_BUILD_VIEW AND "${CMAKE_SYSTEM_NAME}" STREQUAL "WindowsStore")
-  set(_pple_sdl_header "${PPLE_SDL2_ROOT}/include/SDL2/SDL.h")
-  if(EXISTS "${_pple_sdl_header}")
-    add_executable(pple-view ${PPLE_VIEW_SOURCES})
-    set(_pple_uwp_entry "${CMAKE_CURRENT_SOURCE_DIR}/src/viewer/uwp")
-    set_target_properties(pple-view PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_sources(pple-view PRIVATE
-      src/viewer/sdl2_compat.cpp
-      "${_pple_uwp_entry}/uwp_args.cpp"
-      "${_pple_uwp_entry}/uwp_winrt_main.cpp"
-      "${_pple_uwp_entry}/SDL2-WinRTResources.rc")
-    target_compile_definitions(pple-view PRIVATE
-      PPLE_USE_SDL2=1
-      __WINRT__=1
-    )
-    target_include_directories(pple-view PRIVATE 
-						 "${CMAKE_CURRENT_SOURCE_DIR}/include"
-						 "${PPLE_SDL2_ROOT}/include"
-                                                 "${PPLE_SDL2_ROOT}/include/SDL2"
-                                                 "${_pple_uwp_entry}")
-    target_link_directories(pple-view PRIVATE "${PPLE_SDL2_ROOT}/lib")
-    target_link_libraries(pple-view PRIVATE SDL2)
-    if(NOT EXISTS "${PPLE_SDL2_IMAGE_ROOT}/include/SDL2/SDL_image.h")
-      message(FATAL_ERROR "Missing SDL2_image UWP ARM32 headers under ${PPLE_SDL2_IMAGE_ROOT}")
-    endif()
-    target_include_directories(pple-view PRIVATE "${PPLE_SDL2_IMAGE_ROOT}/include"
-                                                 "${PPLE_SDL2_IMAGE_ROOT}/include/SDL2")
-    target_link_directories(pple-view PRIVATE "${PPLE_SDL2_IMAGE_ROOT}/lib")
-    target_link_libraries(pple-view PRIVATE SDL2_image)
-    target_compile_definitions(pple-view PRIVATE PPLE_HAVE_SDL_IMAGE=1 PPLE_HAVE_SDL2_IMAGE=1)
+get_directory_property(_pple_parent PARENT_DIRECTORY)
+if(_pple_parent)
+  set(PPLE_VIEW_SOURCES ${PPLE_VIEW_SOURCES} PARENT_SCOPE)  # tools/wp81 builds the same sources
+endif()
 
-    if(NOT EXISTS "${PPLE_SDL2_TTF_ROOT}/include/SDL2/SDL_ttf.h")
-      message(FATAL_ERROR "Missing SDL2_ttf UWP ARM32 headers under ${PPLE_SDL2_TTF_ROOT}")
-    endif()
-    target_include_directories(pple-view PRIVATE "${PPLE_SDL2_TTF_ROOT}/include"
-                                                 "${PPLE_SDL2_TTF_ROOT}/include/SDL2")
-    target_link_directories(pple-view PRIVATE "${PPLE_SDL2_TTF_ROOT}/lib")
-    target_link_libraries(pple-view PRIVATE
-      pple_core
-      ${PPLE_AUDIO_TARGET}
-      SDL2
-      SDL2_image
-      SDL2_ttf
-      WindowsApp
-    )
-    target_compile_definitions(pple-view PRIVATE PPLE_HAVE_SDL_TTF=1)
-    message(STATUS "pple-view: enabled (Windows 10 Mobile UWP ARM32)")
-  else()
-    message(FATAL_ERROR "Missing UWP SDL2 headers: ${_pple_sdl_header}")
+if(PPLE_BUILD_HOST_VIEW)
+  # The PC test viewer: the same sources and the same SDL2 compatibility layer as the phone app,
+  # so graphics and sound can be checked with --shot/--script-click without a device.
+  set(PPLE_SDL2_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2-src"
+      CACHE PATH "SDL2 source tree")
+  set(PPLE_SDL2_IMAGE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2_image-src"
+      CACHE PATH "SDL2_image source tree")
+  set(PPLE_SDL2_TTF_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2_ttf-src"
+      CACHE PATH "SDL2_ttf source tree")
+  enable_language(C)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")  # SDL2.dll beside pple-view.exe
+  set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+  set(SDL_TEST OFF CACHE BOOL "" FORCE)
+  add_subdirectory("${PPLE_SDL2_SRC}" sdl2 EXCLUDE_FROM_ALL)
+  add_library(pple_sdl2 INTERFACE)
+  target_link_libraries(pple_sdl2 INTERFACE SDL2)
+  file(COPY "${PPLE_SDL2_SRC}/include/" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/sdl2-headers/SDL2"
+       FILES_MATCHING PATTERN "*.h")
+  target_include_directories(pple_sdl2 INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/sdl2-headers"
+                                                 "${CMAKE_CURRENT_BINARY_DIR}/sdl2-headers/SDL2")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../sdl2-static" sdl2-static)
+  add_executable(pple-view ${PPLE_VIEW_SOURCES} src/viewer/sdl2_compat.cpp)
+  target_compile_definitions(pple-view PRIVATE PPLE_USE_SDL2=1 PPLE_HOST_VIEW=1 PPLE_HAVE_SDL_TTF=1
+                                               PPLE_HAVE_SDL_IMAGE=1 PPLE_HAVE_SDL2_IMAGE=1)
+  target_link_libraries(pple-view PRIVATE pple_core ${PPLE_AUDIO_TARGET} pple_sdl2_image
+                                          pple_sdl2_ttf pple_sdl2)
+  if(BUILD_TESTING)
+    add_executable(pple-mixer-test tests/mixer_test.cpp src/viewer/sdl2_compat.cpp)
+    target_compile_definitions(pple-mixer-test PRIVATE PPLE_HOST_VIEW=1 PPLE_HAVE_SDL2_IMAGE=1)
+    target_link_libraries(pple-mixer-test PRIVATE pple_sdl2_image pple_sdl2_ttf pple_sdl2)
+    add_test(NAME viewer-audio-mixer COMMAND pple-mixer-test)
   endif()
-elseif(PPLE_BUILD_VIEW)
-  message(STATUS "pple-view: skipped (this fork only builds the WindowsStore ARM32 app)")
+  message(STATUS "pple-view: enabled (PC test viewer, SDL2)")
 endif()

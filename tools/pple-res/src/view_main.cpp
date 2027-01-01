@@ -1,11 +1,11 @@
 // pple-view entry point. See viewer/README.md for responsibility and state ownership.
-#ifndef PPLE_USE_SDL2
-// Desktop SDL3 uses its own WinMain/bootstrap; UWP SDL2 lets WinMain call SDL_main.
+#if !defined(PPLE_USE_SDL2) || defined(PPLE_HOST_VIEW)
+// A PC build owns main(); the phone package lets WinMain call SDL_main.
 #define SDL_MAIN_HANDLED
 #endif
 #include "viewer/app.hpp"
-#ifdef PPLE_USE_SDL2
-#include "viewer/uwp/uwp_args.hpp"
+#if defined(PPLE_USE_SDL2) && !defined(PPLE_HOST_VIEW)
+#include "viewer/wp81/phone_args.hpp"
 #endif
 
 int main(int argc, char** argv) {
@@ -17,13 +17,13 @@ int main(int argc, char** argv) {
 #else
     pple::viewer::App app;
 #endif
-#ifdef PPLE_USE_SDL2
-    // UWP activation carries no command line; read the packaged DLLs and WAV pack instead.
-    const auto uwp_args = pple::viewer::uwp_default_args();
-    std::vector<char*> uwp_argv;
-    uwp_argv.reserve(uwp_args.size());
-    for (auto& s : uwp_args) uwp_argv.push_back(const_cast<char*>(s.c_str()));
-    return app.run(static_cast<int>(uwp_argv.size()), uwp_argv.data());
+#if defined(PPLE_USE_SDL2) && !defined(PPLE_HOST_VIEW)
+    // A phone app gets no command line; read the packaged DLLs and WAV pack instead.
+    const auto phone_args = pple::viewer::phone_default_args();
+    std::vector<char*> phone_argv;
+    phone_argv.reserve(phone_args.size());
+    for (auto& s : phone_args) phone_argv.push_back(const_cast<char*>(s.c_str()));
+    return app.run(static_cast<int>(phone_argv.size()), phone_argv.data());
 #else
     return app.run(argc, argv);
 #endif

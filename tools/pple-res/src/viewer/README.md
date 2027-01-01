@@ -26,7 +26,7 @@ checks normal clicks, inventory pixels, saved tokens and token use/expiry in bot
 |---|---|
 | Process entry | [view_main.cpp](../view_main.cpp): constructs `App`, calls `run` (a long-lived `App` in the browser build, because the main loop unwinds `main`) |
 | Windows GUI/optional console bootstrap | [windows_entry.cpp](windows_entry.cpp): `WinMain`, preserves inherited redirected output; `--console` opts in to a console |
-| UWP ARM32 (Windows 10 Mobile) entry, packaged argv and SDL3→SDL2 shim | [uwp/uwp_winrt_main.cpp](uwp/uwp_winrt_main.cpp) (`WinMain` → `SDL_WinRTRunApp`), [uwp/uwp_args.cpp](uwp/uwp_args.cpp), [sdl2_compat.hpp](sdl2_compat.hpp)/[sdl2_compat.cpp](sdl2_compat.cpp); build and AppX steps in [../../uwp/README.md](../../uwp/README.md) |
+| Windows Phone 8.1 entry, packaged argv and SDL3→SDL2 shim | [wp81/phone_main.cpp](wp81/phone_main.cpp) (`WinMain` → `SDL_WinRTRunApp`), [wp81/phone_args.cpp](wp81/phone_args.cpp), [sdl2_compat.hpp](sdl2_compat.hpp) / [sdl2_compat.cpp](sdl2_compat.cpp) |
 | Arguments, DLL/MUI loading, SDL setup, initial screen | [app.cpp](app.cpp): `App::run` |
 | Events, 30 Hz updates, frame drawing, scripts, captures, benchmarks, teardown (web VSync only after the first event pump; rAF owns pacing) | [loop.cpp](loop.cpp): `run_loop` (setup and dispatch), `frame_step` (one frame; the browser calls it from `emscripten_set_main_loop`), `finish_loop`, `set_sheet_dpi`, `rebuild_current_screen` |
 | Mouse/script hit testing, hover (focus) and screen navigation | [input.cpp](input.cpp): `click_scene`, `update_hover` |
